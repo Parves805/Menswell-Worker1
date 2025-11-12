@@ -68,37 +68,19 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { setOpenMobile } = useSidebar();
 
   React.useEffect(() => {
-    // Don't run auth checks on the login page itself, or while loading.
-    if (isUserLoading || pathname === '/admin/login') {
-      return;
+    // This effect handles redirection for unauthenticated users.
+    // It no longer checks for admin claims, as that's now handled by Firestore rules.
+    if (isUserLoading) {
+      return; // Wait until auth state is confirmed
     }
-
-    if (!user) {
-      // If there's no user and we're not on the login page, redirect there.
+    if (!user && pathname !== '/admin/login') {
       router.replace('/admin/login');
-      return;
+    } else if (user && user.email) {
+      // If user is logged in, remember their credential
+      localStorage.setItem('garmentflow_admin_credential', user.email);
     }
+  }, [user, isUserLoading, pathname, router]);
 
-    // If there is a user, verify they are an admin.
-    user.getIdTokenResult(true).then((idTokenResult) => {
-      if (!idTokenResult.claims.isAdmin) {
-        // If the user is not an admin, sign them out and show an error.
-        auth?.signOut();
-        toast({
-            variant: 'destructive',
-            title: 'প্রবেশাধিকার নেই',
-            description: 'শুধুমাত্র অ্যাডমিন এই প্যানেলে প্রবেশ করতে পারবেন।',
-        });
-        // The onAuthStateChanged listener will then redirect to the login page.
-      } else {
-        // If user is an admin, remember their credential
-        if(user.email) {
-          localStorage.setItem('garmentflow_admin_credential', user.email);
-        }
-      }
-    });
-
-  }, [user, isUserLoading, router, auth, toast, pathname]);
 
   const handleLogout = () => {
     if (auth) {
