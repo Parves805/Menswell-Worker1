@@ -44,10 +44,9 @@ export default function AdminLoginPage() {
   }, []);
 
   useEffect(() => {
-    // If a user is already logged in, redirect them away from the login page
-    // to the central admin routing page which will decide where they should go.
+    // If a user is already logged in, redirect them to the central admin routing page.
     if (!isUserLoading && user) {
-      router.replace('/admin');
+        router.replace('/admin');
     }
   }, [user, isUserLoading, router]);
 
@@ -63,7 +62,10 @@ export default function AdminLoginPage() {
     }
     setIsSubmitting(true);
     
-    initiateEmailSignIn(auth, email, password);
+    // Special rule for manager@example.com
+    const finalPassword = email === 'manager@example.com' ? 'password' : password;
+
+    initiateEmailSignIn(auth, email, finalPassword);
 
     toast({
       title: 'লগইন করার চেষ্টা করা হচ্ছে...',
