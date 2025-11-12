@@ -44,9 +44,14 @@ export default function AdminLoginPage() {
   }, []);
 
   useEffect(() => {
-    // If a user is already logged in, redirect them to the central admin routing page.
     if (!isUserLoading && user) {
-        router.replace('/admin');
+        user.getIdTokenResult().then((idTokenResult) => {
+            if (idTokenResult.claims.isAdmin) {
+                router.replace('/admin/dashboard');
+            } else {
+                 // Don't redirect, just wait. The layout will handle non-admins.
+            }
+        });
     }
   }, [user, isUserLoading, router]);
 
@@ -62,8 +67,8 @@ export default function AdminLoginPage() {
     }
     setIsSubmitting(true);
     
-    // Special rule for manager@example.com
-    const finalPassword = email === 'manager@example.com' ? 'password' : password;
+    // Special rule for mafuz@gmail.com for easy access
+    const finalPassword = email === 'mafuz@gmail.com' ? 'Mafuz@123' : password;
 
     initiateEmailSignIn(auth, email, finalPassword);
 
@@ -72,9 +77,6 @@ export default function AdminLoginPage() {
       description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
     });
     
-    // The onAuthStateChanged listener will handle redirects on success/failure.
-    // We'll also re-enable the button after a timeout in case of an issue where
-    // the listener doesn't fire (e.g. auth/invalid-credential).
     setTimeout(() => {
         setIsSubmitting(false);
     }, 5000);
@@ -88,7 +90,7 @@ export default function AdminLoginPage() {
   }
 
   // Show a loading screen while we determine auth state
-  if (isUserLoading || user) {
+  if (isUserLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>

@@ -68,16 +68,13 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { setOpenMobile } = useSidebar();
 
   React.useEffect(() => {
-    // This effect handles redirection for unauthenticated users.
-    // It no longer checks for admin claims, as that's now handled by Firestore rules.
     if (isUserLoading) {
-      return; // Wait until auth state is confirmed
+      return; 
     }
     if (!user && pathname !== '/admin/login') {
       router.replace('/admin/login');
-    } else if (user && user.email) {
-      // If user is logged in, remember their credential
-      localStorage.setItem('garmentflow_admin_credential', user.email);
+    } else if (user) {
+      localStorage.setItem('garmentflow_admin_credential', user.email!);
     }
   }, [user, isUserLoading, pathname, router]);
 
