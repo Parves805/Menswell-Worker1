@@ -25,12 +25,19 @@ import { collection, query, getDocs } from 'firebase/firestore';
 import type { Worker } from '@/lib/types';
 import { AddProductionEntryDialog } from '@/components/admin/AddProductionEntryDialog';
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('bn-BD', {
-    style: 'currency',
-    currency: 'BDT',
-    maximumFractionDigits: 2,
-  }).format(amount);
+const formatCurrency = (amount: number) => {
+    const formatted = new Intl.NumberFormat('bn-BD', {
+        style: 'currency',
+        currency: 'BDT',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(amount);
+
+    if (formatted.endsWith('.০০')) {
+        return formatted.slice(0, -3);
+    }
+    return formatted;
+};
 
 interface ProductionEntry {
   id: string;

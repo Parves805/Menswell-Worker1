@@ -17,12 +17,19 @@ import { collection, query, getDocs } from 'firebase/firestore';
 import { ProductionChart } from '@/components/admin/ProductionChart';
 import { ActivityFeed } from '@/components/admin/ActivityFeed';
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('bn-BD', {
-    style: 'currency',
-    currency: 'BDT',
-    maximumFractionDigits: 0,
-  }).format(amount);
+const formatCurrency = (amount: number) => {
+    const formatted = new Intl.NumberFormat('bn-BD', {
+        style: 'currency',
+        currency: 'BDT',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(amount);
+
+    if (formatted.endsWith('.০০')) {
+        return formatted.slice(0, -3);
+    }
+    return formatted;
+};
 
 export default function AdminDashboardPage() {
   const firestore = useFirestore();

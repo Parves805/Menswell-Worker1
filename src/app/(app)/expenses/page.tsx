@@ -39,12 +39,19 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('bn-BD', {
-    style: 'currency',
-    currency: 'BDT',
-    maximumFractionDigits: 2,
-  }).format(amount);
+const formatCurrency = (amount: number) => {
+    const formatted = new Intl.NumberFormat('bn-BD', {
+        style: 'currency',
+        currency: 'BDT',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(amount);
+
+    if (formatted.endsWith('.০০')) {
+        return formatted.slice(0, -3);
+    }
+    return formatted;
+};
 
 function AddExpenseDialog({ open, onOpenChange, onExpenseAdded }: { open: boolean, onOpenChange: (open: boolean) => void, onExpenseAdded: () => void }) {
   const { toast } = useToast();

@@ -33,12 +33,19 @@ import type { ProductionEntryRequest, Category } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('bn-BD', {
-    style: 'currency',
-    currency: 'BDT',
-    maximumFractionDigits: 2,
-  }).format(amount);
+const formatCurrency = (amount: number) => {
+    const formatted = new Intl.NumberFormat('bn-BD', {
+        style: 'currency',
+        currency: 'BDT',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(amount);
+
+    if (formatted.endsWith('.০০')) {
+        return formatted.slice(0, -3);
+    }
+    return formatted;
+};
 
 function RequestsTable({
   requests,
