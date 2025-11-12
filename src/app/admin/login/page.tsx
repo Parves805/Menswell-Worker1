@@ -43,18 +43,6 @@ export default function AdminLoginPage() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!isUserLoading && user) {
-        user.getIdTokenResult().then((idTokenResult) => {
-            if (idTokenResult.claims.isAdmin) {
-                router.replace('/admin/dashboard');
-            } else {
-                 // Don't redirect, just wait. The layout will handle non-admins.
-            }
-        });
-    }
-  }, [user, isUserLoading, router]);
-
   const handleLogin = (e: FormEvent) => {
     e.preventDefault();
     if (!auth || !email || !password) {
@@ -77,9 +65,7 @@ export default function AdminLoginPage() {
       description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
     });
     
-    setTimeout(() => {
-        setIsSubmitting(false);
-    }, 5000);
+    // The redirect logic is now handled by the root admin page and layout
   };
   
   const handleForgetCredential = () => {
