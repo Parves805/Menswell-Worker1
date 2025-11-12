@@ -21,7 +21,7 @@ const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('bn-BD', {
     style: 'currency',
     currency: 'BDT',
-    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   }).format(amount);
 
 export default function AdminDashboardPage() {

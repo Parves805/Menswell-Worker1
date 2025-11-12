@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -71,7 +72,7 @@ export default function RequestAdvancePage() {
     new Intl.NumberFormat('bn-BD', {
       style: 'currency',
       currency: 'BDT',
-      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(value);
 
   return (
@@ -117,5 +118,3 @@ export default function RequestAdvancePage() {
     </div>
   );
 }
-
-    
