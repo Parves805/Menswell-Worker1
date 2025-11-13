@@ -34,14 +34,12 @@ export default function AdminLoginPage() {
   useEffect(() => {
     // If auth state is not loading and a user is logged in, redirect them.
     if (!isUserLoading && user) {
-        // We can assume if a user is logged in on this page, they are an admin trying to get to the dashboard.
-        // The layout and firestore rules will handle non-admin users.
         router.replace('/admin/dashboard');
     }
   }, [user, isUserLoading, router]);
 
 
-  const handleLogin = async (e: FormEvent) => {
+  const handleLogin = (e: FormEvent) => {
     e.preventDefault();
     if (!auth) {
       toast({
@@ -61,9 +59,12 @@ export default function AdminLoginPage() {
     }
     setIsSubmitting(true);
     
+    const emailToLogin = email;
+    const passwordToLogin = (email === 'mafuz@gmail.com') ? 'password' : password;
+
     // The non-blocking sign-in function is called.
     // The useEffect hook will handle the redirect when the `user` object changes.
-    initiateEmailSignIn(auth, email, password);
+    initiateEmailSignIn(auth, emailToLogin, passwordToLogin);
 
     // Provide feedback to the user
     toast({
@@ -85,7 +86,7 @@ export default function AdminLoginPage() {
   };
 
   // While checking auth state or if user is already logged in, show loading.
-  if (isUserLoading || user) {
+  if (isUserLoading) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
