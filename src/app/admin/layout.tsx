@@ -52,7 +52,7 @@ const mainNavItems: NavItem[] = [
   { title: 'উৎপাদন', href: '/admin/production', icon: <Scissors /> },
   { title: 'উৎপাদন অনুরোধ', href: '/admin/production-requests', icon: <CheckSquare /> },
   { title: 'অ্যাডভান্স অনুরোধ', href: '/admin/advance-requests', icon: <Wallet /> },
-  { title: 'টাকার অনুরোধ', href: '/admin/expenses', icon: <Wallet /> },
+  { title: 'কর্মীর অগ্রিম', href: '/admin/expenses', icon: <Wallet /> },
   { title: 'ক্যাটাগরি', href: '/admin/categories', icon: <Shapes /> },
   { title: 'স্লাইডার', href: '/admin/slider', icon: <ImageIcon /> },
   { title: 'চ্যাট', href: '/admin/chat', icon: <MessageSquare /> },

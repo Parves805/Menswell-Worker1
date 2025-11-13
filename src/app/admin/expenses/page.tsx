@@ -98,7 +98,7 @@ function RequestAdvanceDialog({ open, onOpenChange, onRequesAdded }: { open: boo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>কর্মীর জন্য টাকার অনুরোধ করুন</DialogTitle>
+          <DialogTitle>কর্মীর জন্য অগ্রিম এন্ট্রি</DialogTitle>
           <DialogDescription>একজন কর্মীর জন্য অগ্রিম টাকার অনুরোধ তৈরি করুন।</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -156,7 +156,7 @@ export default function AdminRequestAdvancePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Wallet />
-              কর্মীর জন্য টাকার অনুরোধ
+              কর্মীর জন্য অগ্রিম এন্ট্রি
             </CardTitle>
             <CardDescription>
               এখান থেকে আপনি যেকোনো কর্মীর জন্য অগ্রিম টাকার অনুরোধ তৈরি করতে পারবেন। এই অনুরোধগুলো "অ্যাডভান্স অনুরোধ" পৃষ্ঠায় অনুমোদনের জন্য দেখা যাবে।
@@ -170,7 +170,7 @@ export default function AdminRequestAdvancePage() {
                   </p>
                   <Button onClick={() => setIsDialogOpen(true)} className='shadow-lg'>
                       <PlusCircle className="mr-2 h-4 w-4" />
-                      টাকার অনুরোধ করুন
+                      অগ্রিম এন্ট্রি করুন
                   </Button>
               </div>
           </CardContent>
