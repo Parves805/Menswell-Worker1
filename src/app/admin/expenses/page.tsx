@@ -20,7 +20,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
-import type { Expense } from '@/lib/types';
+import type { Expense, Worker } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Wallet2, PlusCircle, Download } from 'lucide-react';
 import {
@@ -37,6 +37,7 @@ import { DatePicker } from '@/components/DatePicker';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 const formatCurrency = (amount: number) => {
@@ -57,39 +58,52 @@ function AddExpenseDialog({ open, onOpenChange, onExpenseAdded }: { open: boolea
   const { toast } = useToast();
   const firestore = useFirestore();
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('');
+  const [selectedWorkerId, setSelectedWorkerId] = useState('');
   const [amount, setAmount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const workersQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'workers') : null),
+    [firestore]
+  );
+  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!date || !description || !category || amount <= 0 || !firestore) {
+    if (!date || !selectedWorkerId || amount <= 0 || !firestore) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
-        description: 'অনুগ্রহ করে সমস্ত ঘর পূরণ করুন।',
+        description: 'অনুগ্রহ করে কর্মী, তারিখ এবং টাকার পরিমাণ পূরণ করুন।',
       });
       return;
     }
     setIsSubmitting(true);
     
+    const worker = workers?.find(w => w.id === selectedWorkerId);
+    if (!worker) {
+        toast({ variant: 'destructive', title: 'কর্মী পাওয়া যায়নি' });
+        setIsSubmitting(false);
+        return;
+    }
+
     const newExpense = {
       date: date.toISOString(),
-      description,
-      category,
+      description: `Payment to ${worker.name}`,
+      category: 'Worker Payment',
       amount,
+      workerId: worker.id,
+      workerName: worker.name,
     };
 
     try {
       await addDocumentNonBlocking(collection(firestore, 'expenses'), newExpense);
       toast({
         title: 'খরচ যোগ হয়েছে',
-        description: 'আপনার নতুন খরচ সফলভাবে যোগ করা হয়েছে।',
+        description: `${worker.name}-কে দেওয়া পেমেন্ট সফলভাবে যোগ করা হয়েছে।`,
       });
       // Reset form and close dialog
-      setDescription('');
-      setCategory('');
+      setSelectedWorkerId('');
       setAmount(0);
       setDate(new Date());
       onExpenseAdded();
@@ -109,21 +123,32 @@ function AddExpenseDialog({ open, onOpenChange, onExpenseAdded }: { open: boolea
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>নতুন খরচ যোগ করুন</DialogTitle>
-          <DialogDescription>আপনার কোম্পানির একটি নতুন খরচ যোগ করুন।</DialogDescription>
+          <DialogTitle>কর্মীকে পেমেন্ট করুন</DialogTitle>
+          <DialogDescription>একজন কর্মীকে বিল বা বেতন পরিশোধ করুন।</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
+            <Label htmlFor="worker">কর্মী</Label>
+            <Select onValueChange={setSelectedWorkerId} value={selectedWorkerId} required>
+                <SelectTrigger id="worker">
+                    <SelectValue placeholder="কর্মী নির্বাচন করুন" />
+                </SelectTrigger>
+                <SelectContent>
+                    {isLoadingWorkers ? (
+                        <SelectItem value="loading" disabled>লোড হচ্ছে...</SelectItem>
+                    ) : (
+                        workers?.map(w => (
+                            <SelectItem key={w.id} value={w.id}>
+                                {w.name}
+                            </SelectItem>
+                        ))
+                    )}
+                </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="date">তারিখ</Label>
             <DatePicker value={date} onSelect={setDate} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="description">বিবরণ</Label>
-            <Input id="description" value={description} onChange={(e) => setDescription(e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="category">ক্যাটাগরি</Label>
-            <Input id="category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g., কাঁচামাল" required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="amount">পরিমাণ</Label>
@@ -225,7 +250,7 @@ export default function ExpensesPage() {
                 <h1 className='text-2xl font-bold'>গার্মেন্টফ্লো</h1>
                 <p className='text-sm'>১২৩, প্রধান সড়ক, ঢাকা-১২১৬</p>
                 <h2 className='text-xl font-bold mt-2'>খরচের বিস্তারিত হিসাব</h2>
-                <p className='text-sm'>কর্মী: {user?.displayName}</p>
+                <p className='text-sm'>রিপোর্টার: {user?.displayName}</p>
                 <p className='text-sm'>রিপোর্টের তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
             </div>
             
@@ -233,8 +258,8 @@ export default function ExpensesPage() {
                 <TableHeader>
                     <TableRow className='bg-primary text-primary-foreground'>
                         <TableHead className='text-primary-foreground'>তারিখ</TableHead>
+                        <TableHead className='text-primary-foreground'>কর্মী</TableHead>
                         <TableHead className='text-primary-foreground'>বিবরণ</TableHead>
-                        <TableHead className='text-primary-foreground'>ক্যাটাগরি</TableHead>
                         <TableHead className="text-right text-primary-foreground">পরিমাণ</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -242,8 +267,8 @@ export default function ExpensesPage() {
                     {allExpenses?.map(expense => (
                         <TableRow key={expense.id}>
                             <TableCell>{new Date(expense.date).toLocaleDateString('bn-BD')}</TableCell>
+                            <TableCell>{expense.workerName || 'সাধারণ'}</TableCell>
                             <TableCell>{expense.description}</TableCell>
-                            <TableCell>{expense.category}</TableCell>
                             <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                         </TableRow>
                     ))}
@@ -259,9 +284,9 @@ export default function ExpensesPage() {
        <Card className="w-full bg-primary text-primary-foreground border-none">
           <CardContent className="pt-6">
               <div className="flex flex-col items-center gap-4 text-center">
-                  <h1 className="text-2xl font-bold flex items-center gap-2"><Wallet2 /> খরচের বিবরণ</h1>
+                  <h1 className="text-2xl font-bold flex items-center gap-2"><Wallet2 /> কর্মীদের পেমেন্ট ও খরচ</h1>
                   <p className="text-primary-foreground/80 max-w-prose">
-                  আপনার সমস্ত খরচের বিস্তারিত হিসাব দেখুন এবং নতুন খরচ যোগ করুন।
+                  কর্মীদের পেমেন্ট এবং অন্যান্য কোম্পানির খরচ পরিচালনা করুন।
                   </p>
                   <div className='flex gap-2'>
                     <Button onClick={() => setIsDialogOpen(true)} variant="secondary" className='shadow-lg'>
@@ -293,8 +318,8 @@ export default function ExpensesPage() {
                   <TableHeader>
                       <TableRow>
                           <TableHead>তারিখ</TableHead>
+                          <TableHead>কর্মী</TableHead>
                           <TableHead>বিবরণ</TableHead>
-                          <TableHead>ক্যাটাগরি</TableHead>
                           <TableHead className="text-right">পরিমাণ</TableHead>
                       </TableRow>
                   </TableHeader>
@@ -302,8 +327,8 @@ export default function ExpensesPage() {
                       {isLoading && Array.from({length: 5}).map((_, i) => (
                           <TableRow key={i}>
                               <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                              <TableCell><Skeleton className="h-5 w-32" /></TableCell>
                               <TableCell><Skeleton className="h-5 w-40" /></TableCell>
-                              <TableCell><Skeleton className="h-5 w-20" /></TableCell>
                               <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
                           </TableRow>
                       ))}
@@ -311,8 +336,8 @@ export default function ExpensesPage() {
                       allExpenses.map((expense) => (
                           <TableRow key={expense.id}>
                               <TableCell className="font-medium">{new Date(expense.date).toLocaleDateString('bn-BD')}</TableCell>
+                              <TableCell>{expense.workerName || 'সাধারণ খরচ'}</TableCell>
                               <TableCell>{expense.description}</TableCell>
-                              <TableCell>{expense.category}</TableCell>
                               <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                           </TableRow>
                       ))

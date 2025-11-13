@@ -125,6 +125,8 @@ export type Expense = {
   description: string;
   category: string;
   amount: number;
+  workerId?: string;
+  workerName?: string;
 }
 
 
