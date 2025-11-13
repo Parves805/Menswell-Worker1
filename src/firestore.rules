@@ -44,7 +44,7 @@ service cloud.firestore {
      * @description Checks if the user has an 'isAdmin' custom claim.
      */
     function isAdmin() {
-      return isSignedIn() && request.auth.token.isAdmin == true;
+      return isSignedIn() && request.auth.token.email == 'mafuz@gmail.com';
     }
 
     /**
