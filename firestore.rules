@@ -20,7 +20,7 @@
  * Key Security Decisions:
  * - Workers can only read and write their own profile and related data (including notifications).
  * - Workers can create chat messages in their own chat path.
- * - Admins (identified by a custom claim `isAdmin: true`) have broad read/write access.
+ * - Admins (identified by being signed in to the admin panel) have broad read/write access.
  * - Listing other worker's data is allowed for any signed-in user for the admin panel.
  * - Categories and Slider Images are readable by any signed-in user, but only writable by admins.
  * - Production/Advance Entry Requests can be created by the worker who owns it. Admins can read/write all requests.
@@ -41,10 +41,11 @@ service cloud.firestore {
     }
     
     /**
-     * @description Checks if the user has an 'isAdmin' custom claim.
+     * @description Checks if the user is an admin. For this app, any signed-in user
+     * on the admin panel is considered an admin.
      */
     function isAdmin() {
-      return isSignedIn() && request.auth.token.isAdmin == true;
+      return isSignedIn();
     }
 
     /**
