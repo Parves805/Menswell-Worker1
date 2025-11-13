@@ -69,8 +69,8 @@ service cloud.firestore {
      * users if they are querying by 'contact' for login purposes.
      */
     function isSafeWorkerList() {
-        // Ensure that if a where clause exists, it's the specific one we allow for login.
-        // A direct list without a where clause is allowed for signed-in users (admins).
+        // Allow if any signed-in user is listing (for admin panel)
+        // OR it's an unauthenticated, specific, limited query by contact number for login.
         return isSignedIn() || 
                (request.auth == null && 
                 request.query.where[0][0] == 'contact' && 
