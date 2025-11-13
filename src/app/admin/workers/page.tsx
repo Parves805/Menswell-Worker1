@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -7,121 +8,92 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, UserPlus } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import type { Worker } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import Link from 'next/link';
 
 export default function WorkersPage() {
   const firestore = useFirestore();
 
   const workersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'workers') : null),
+    () => (firestore ? query(collection(firestore, 'workers'), orderBy('joinDate', 'desc')) : null),
     [firestore]
   );
   const { data: workers, isLoading } = useCollection<Worker>(workersQuery);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>কর্মী পরিচালনা</CardTitle>
-        <CardDescription>
-          আপনার ফ্যাক্টরির সকল কর্মীদের তালিকা এবং তথ্য দেখুন।
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>কর্মী</TableHead>
-                <TableHead>পদবি</TableHead>
-                <TableHead>যোগদানের তারিখ</TableHead>
-                <TableHead>যোগাযোগ</TableHead>
-                <TableHead className="text-right">פעולה</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading &&
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-full" />
-                        <div className="space-y-1">
-                          <Skeleton className="h-4 w-24" />
-                          <Skeleton className="h-3 w-32" />
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-24" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="h-4 w-28" />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Skeleton className="h-8 w-8 ml-auto" />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              {!isLoading && workers?.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
-                    কোনো কর্মীর তথ্য পাওয়া যায়নি।
-                  </TableCell>
-                </TableRow>
-              )}
-              {!isLoading &&
-                workers?.map((worker) => (
-                  <TableRow key={worker.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar>
-                          <AvatarImage src={worker.photo} alt={worker.name} />
-                          <AvatarFallback>
-                            {worker.name.charAt(0)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="font-medium">{worker.name}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {worker.id}
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>{worker.designation}</TableCell>
-                    <TableCell>
-                      {new Date(worker.joinDate).toLocaleDateString('bn-BD')}
-                    </TableCell>
-                    <TableCell>{worker.contact}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-            </TableBody>
-          </Table>
+    <div className='space-y-6'>
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <div>
+            <CardTitle>কর্মী পরিচালনা</CardTitle>
+            <CardDescription>
+              আপনার ফ্যাক্টরির সকল কর্মীদের তালিকা এবং তথ্য দেখুন।
+            </CardDescription>
+          </div>
+           <Button>
+              <UserPlus className="mr-2 h-4 w-4" />
+              নতুন কর্মী যোগ করুন
+            </Button>
+        </CardHeader>
+      </Card>
+      
+      {isLoading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+                <Card key={i}>
+                    <CardContent className="pt-6 flex flex-col items-center text-center">
+                        <Skeleton className="h-20 w-20 rounded-full" />
+                        <Skeleton className="h-5 w-32 mt-4" />
+                        <Skeleton className="h-4 w-24 mt-2" />
+                    </CardContent>
+                    <CardFooter className='flex-col items-center gap-2 pt-4'>
+                        <Skeleton className="h-4 w-28" />
+                        <Skeleton className="h-9 w-full mt-2" />
+                    </CardFooter>
+                </Card>
+            ))}
         </div>
-      </CardContent>
-    </Card>
+      )}
+
+      {!isLoading && workers && workers.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {workers.map((worker) => (
+            <Card key={worker.id} className="flex flex-col text-center">
+              <CardContent className="pt-6 flex-1 flex flex-col items-center">
+                <Avatar className="h-20 w-20 mb-4">
+                  <AvatarImage src={worker.photo} alt={worker.name} />
+                  <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <h3 className="text-lg font-semibold">{worker.name}</h3>
+                <p className="text-sm text-muted-foreground">{worker.designation}</p>
+              </CardContent>
+              <CardFooter className='flex-col items-center gap-2 pt-4 border-t'>
+                 <p className="text-xs text-muted-foreground">
+                    যোগদান: {new Date(worker.joinDate).toLocaleDateString('bn-BD')}
+                </p>
+                <Button className="w-full mt-2">বিস্তারিত দেখুন</Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      ) : (
+         !isLoading && (
+             <Card className="flex flex-col items-center justify-center py-20">
+                <CardHeader className="text-center">
+                    <CardTitle>কোনো কর্মী পাওয়া যায়নি</CardTitle>
+                    <CardDescription>নতুন কর্মী যোগ করতে উপরের বাটনে ক্লিক করুন।</CardDescription>
+                </CardHeader>
+             </Card>
+         )
+      )}
+    </div>
   );
 }
