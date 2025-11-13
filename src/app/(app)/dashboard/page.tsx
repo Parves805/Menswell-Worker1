@@ -67,12 +67,11 @@ export default function DashboardPage() {
 
   const expensesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    // Fetch all expenses, not just for the current month
     return query(
-        collection(firestore, 'expenses'),
-        where('date', '>=', Timestamp.fromDate(firstDayOfMonth))
+        collection(firestore, 'expenses')
     );
-  }, [firestore, today]);
+  }, [firestore]);
 
   const sliderImagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -81,7 +80,7 @@ export default function DashboardPage() {
   
   const { data: allEntries, isLoading: isLoadingAllEntries } = useCollection<ProductionEntry>(allEntriesQuery);
   const { data: unpaidAdvances, isLoading: isLoadingAdvances } = useCollection<AdvancePayment>(advancePaymentsQuery);
-  const { data: monthlyExpenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
+  const { data: allExpenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
   const { data: sliderImages, isLoading: isLoadingSlider } = useCollection<SliderImage>(sliderImagesQuery);
 
   const totalProduction = React.useMemo(() => {
@@ -99,10 +98,10 @@ export default function DashboardPage() {
       return unpaidAdvances.reduce((sum, payment) => sum + payment.amount, 0);
   }, [unpaidAdvances]);
 
-  const totalMonthlyExpenses = React.useMemo(() => {
-    if(!monthlyExpenses) return 0;
-    return monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-  }, [monthlyExpenses]);
+  const totalExpenses = React.useMemo(() => {
+    if(!allExpenses) return 0;
+    return allExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  }, [allExpenses]);
 
 
   return (
@@ -189,16 +188,16 @@ export default function DashboardPage() {
         <Link href="/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
           <Card className="transition-colors group-hover:border-primary">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">মোট খরচ</CardTitle>
+              <CardTitle className="text-sm font-medium">সর্বমোট খরচ</CardTitle>
               <Wallet2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
                {isLoadingExpenses ? <Skeleton className="h-7 w-28" /> : (
                 <div className="text-2xl font-bold">
-                  {formatCurrency(totalMonthlyExpenses)}
+                  {formatCurrency(totalExpenses)}
                 </div>
                )}
-              <p className="text-xs text-muted-foreground">চলতি মাসের মোট খরচ</p>
+              <p className="text-xs text-muted-foreground">এখন পর্যন্ত মোট খরচ</p>
             </CardContent>
           </Card>
         </Link>
