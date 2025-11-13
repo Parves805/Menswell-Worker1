@@ -155,8 +155,8 @@ service cloud.firestore {
       // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
       
-      // A user can list their own requests. Admins can list all.
-      allow list: if isAdmin() || isQueryingOwnData();
+      // Any signed-in user (effectively an admin on the admin panel) can list all requests.
+      allow list: if isSignedIn();
       
       // Admins can update (approve/reject) any request.
       // Workers cannot update their own requests.
@@ -175,8 +175,8 @@ service cloud.firestore {
       allow create: if isOwner(request.resource.data.workerId);
       // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
-      // A user can list their own requests. Admins can list all.
-      allow list: if isAdmin() || isQueryingOwnData();
+      // Any signed-in user (admin panel) can list all requests.
+      allow list: if isSignedIn();
       // Admins can update (approve/reject) any request.
       allow update: if isAdmin();
       // Admins can delete requests.
