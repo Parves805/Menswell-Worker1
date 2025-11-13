@@ -67,7 +67,7 @@ export default function AdvancesPage() {
             </CardDescription>
         </div>
         <Link href="/request-advance">
-            <Button>নতুন অনুরোধ</Button>
+            <Button>টাকার অনুরোধ</Button>
         </Link>
       </CardHeader>
       <CardContent>
