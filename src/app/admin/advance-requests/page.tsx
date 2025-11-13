@@ -218,8 +218,6 @@ export default function AdvanceRequestsPage() {
     // 2. Create the entry for the company's expense record
     const newExpense = {
         date: request.date,
-        description: `Advance payment to ${request.workerName}`,
-        category: 'Advance Payment',
         amount: request.amount,
     };
 

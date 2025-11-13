@@ -146,8 +146,6 @@ export default function ExpensesPage() {
                 <TableHeader>
                     <TableRow className='bg-primary text-primary-foreground'>
                         <TableHead className='text-primary-foreground'>তারিখ</TableHead>
-                        <TableHead className='text-primary-foreground'>বিবরণ</TableHead>
-                        <TableHead className='text-primary-foreground'>ক্যাটাগরি</TableHead>
                         <TableHead className="text-right text-primary-foreground">পরিমাণ</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -155,13 +153,11 @@ export default function ExpensesPage() {
                     {allExpenses?.map(expense => (
                         <TableRow key={expense.id}>
                             <TableCell>{new Date(expense.date).toLocaleDateString('bn-BD')}</TableCell>
-                            <TableCell>{expense.description}</TableCell>
-                            <TableCell>{expense.category}</TableCell>
                             <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                         </TableRow>
                     ))}
                     <TableRow className='font-bold bg-muted'>
-                        <TableCell colSpan={3}>সর্বমোট</TableCell>
+                        <TableCell>সর্বমোট</TableCell>
                         <TableCell className="text-right text-primary">{formatCurrency(grandTotal)}</TableCell>
                     </TableRow>
                 </TableBody>
@@ -207,8 +203,6 @@ export default function ExpensesPage() {
                   <TableHeader>
                       <TableRow>
                           <TableHead>তারিখ</TableHead>
-                          <TableHead>বিবরণ</TableHead>
-                          <TableHead>ক্যাটাগরি</TableHead>
                           <TableHead className="text-right">পরিমাণ</TableHead>
                       </TableRow>
                   </TableHeader>
@@ -216,8 +210,6 @@ export default function ExpensesPage() {
                       {isLoading && Array.from({length: 5}).map((_, i) => (
                           <TableRow key={i}>
                               <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                              <TableCell><Skeleton className="h-5 w-40" /></TableCell>
-                              <TableCell><Skeleton className="h-5 w-20" /></TableCell>
                               <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
                           </TableRow>
                       ))}
@@ -225,15 +217,13 @@ export default function ExpensesPage() {
                       allExpenses.map((expense) => (
                           <TableRow key={expense.id}>
                               <TableCell className="font-medium">{new Date(expense.date).toLocaleDateString('bn-BD')}</TableCell>
-                              <TableCell>{expense.description}</TableCell>
-                              <TableCell>{expense.category}</TableCell>
                               <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>
                           </TableRow>
                       ))
                       ) : (
                       !isLoading && (
                           <TableRow>
-                              <TableCell colSpan={4} className="h-24 text-center">
+                              <TableCell colSpan={2} className="h-24 text-center">
                               কোনো খরচের রেকর্ড পাওয়া যায়নি।
                               </TableCell>
                           </TableRow>
@@ -241,7 +231,7 @@ export default function ExpensesPage() {
                       )}
                         {!isLoading && allExpenses && (
                              <TableRow className='font-bold bg-muted'>
-                                <TableCell colSpan={3}>সর্বমোট</TableCell>
+                                <TableCell>সর্বমোট</TableCell>
                                 <TableCell className="text-right text-primary">{formatCurrency(grandTotal)}</TableCell>
                             </TableRow>
                         )}
