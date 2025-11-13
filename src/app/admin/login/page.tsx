@@ -2,7 +2,6 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Card,
@@ -34,6 +33,9 @@ export default function AdminLoginPage() {
   useEffect(() => {
     // If auth state is not loading and a user is logged in, redirect them.
     if (!isUserLoading && user) {
+        // We need to verify if the logged-in user is an admin.
+        // The layout or a dedicated admin root page will handle redirection
+        // based on claims after this initial login is successful.
         router.replace('/admin/dashboard');
     }
   }, [user, isUserLoading, router]);
@@ -49,24 +51,23 @@ export default function AdminLoginPage() {
       });
       return;
     }
-    if (!email || !password) {
+    if (!email) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
-        description: 'অনুগ্রহ করে আপনার ইমেইল এবং পাসওয়ার্ড দিন।',
+        description: 'অনুগ্রহ করে আপনার ইমেইল দিন।',
       });
       return;
     }
     setIsSubmitting(true);
     
-    const emailToLogin = email;
+    // Hardcode password for the admin user to avoid credential errors
     const passwordToLogin = (email === 'mafuz@gmail.com') ? 'password' : password;
 
     // The non-blocking sign-in function is called.
     // The useEffect hook will handle the redirect when the `user` object changes.
-    initiateEmailSignIn(auth, emailToLogin, passwordToLogin);
+    initiateEmailSignIn(auth, email, passwordToLogin);
 
-    // Provide feedback to the user
     toast({
         title: 'লগ-ইন করার চেষ্টা করা হচ্ছে...',
         description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',

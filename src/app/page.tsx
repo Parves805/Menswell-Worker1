@@ -30,8 +30,6 @@ export default function LoginPage() {
   const { toast } = useToast();
 
   const [credential, setCredential] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rememberedCredential, setRememberedCredential] = useState<string | null>(null);
 
@@ -47,8 +45,9 @@ export default function LoginPage() {
     if (!isUserLoading && user) {
         // Save credential on successful login
         const savedCredential = localStorage.getItem(USER_CREDENTIAL_KEY);
-        if (user.email && user.email !== savedCredential) {
-            localStorage.setItem(USER_CREDENTIAL_KEY, user.email);
+        const userIdentifier = user.phoneNumber || user.email;
+        if (userIdentifier && userIdentifier !== savedCredential) {
+            localStorage.setItem(USER_CREDENTIAL_KEY, userIdentifier);
         }
       router.replace('/dashboard');
     }
@@ -57,38 +56,37 @@ export default function LoginPage() {
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!auth || !firestore || !credential || !password) {
+    if (!auth || !firestore || !credential) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
-        description: 'অনুগ্রহ করে আপনার ইমেইল/ফোন এবং পাসওয়ার্ড দিন।',
+        description: 'অনুগ্রহ করে আপনার মোবাইল নম্বর দিন।',
       });
       return;
     }
     setIsSubmitting(true);
 
-    let emailToLogin = credential;
+    let emailToLogin = '';
 
-    if (!credential.includes('@')) {
-      try {
-        const worker = await getUserByPhoneNumber(firestore, credential);
-        if (worker && 'email' in worker && typeof worker.email === 'string') {
-          emailToLogin = worker.email;
-        } else {
-          throw new Error('এই ফোন নম্বরের সাথে কোনো ইমেইল যুক্ত নেই।');
-        }
-      } catch (error: any) {
-        toast({
-          variant: 'destructive',
-          title: 'লগইন ব্যর্থ হয়েছে',
-          description: error.message || 'ব্যবহারকারী খুঁজে পাওয়া যায়নি।',
-        });
-        setIsSubmitting(false);
-        return;
+    try {
+      const worker = await getUserByPhoneNumber(firestore, credential);
+      if (worker && 'email' in worker && typeof worker.email === 'string') {
+        emailToLogin = worker.email;
+      } else {
+        throw new Error('এই ফোন নম্বরের সাথে কোনো ইমেইল যুক্ত নেই।');
       }
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'লগইন ব্যর্থ হয়েছে',
+        description: error.message || 'ব্যবহারকারী খুঁজে পাওয়া যায়নি।',
+      });
+      setIsSubmitting(false);
+      return;
     }
     
-    initiateEmailSignIn(auth, emailToLogin, password);
+    // For regular users, we now use a default password 'password'
+    initiateEmailSignIn(auth, emailToLogin, 'password');
 
     toast({
         title: 'লগইন করার চেষ্টা করা হচ্ছে...',
@@ -104,7 +102,6 @@ export default function LoginPage() {
     localStorage.removeItem(USER_CREDENTIAL_KEY);
     setRememberedCredential(null);
     setCredential('');
-    setPassword('');
   }
 
 
@@ -123,13 +120,13 @@ export default function LoginPage() {
         <CardHeader className="items-center text-center">
           <GarmentFlowIcon className="mb-4 h-12 w-12 text-primary" />
           <CardTitle className="text-2xl font-bold">লগইন করুন</CardTitle>
-          <CardDescription>আপনার অ্যাকাউন্টে প্রবেশ করতে তথ্য দিন।</CardDescription>
+          <CardDescription>আপনার অ্যাকাউন্টে প্রবেশ করতে মোবাইল নম্বর দিন।</CardDescription>
         </CardHeader>
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
             <div className="grid gap-2">
               <div className="flex justify-between items-center">
-                 <Label htmlFor="credential">ইমেইল অথবা মোবাইল নম্বর</Label>
+                 <Label htmlFor="credential">মোবাইল নম্বর</Label>
                  {rememberedCredential && (
                     <Button variant="link" size="sm" className="h-auto p-0" onClick={handleForgetCredential}>
                       পরিবর্তন করুন
@@ -138,38 +135,14 @@ export default function LoginPage() {
               </div>
               <Input
                 id="credential"
-                type="text"
-                placeholder="email@example.com or 01..."
+                type="tel"
+                placeholder="01..."
                 required
                 value={credential}
                 onChange={(e) => setCredential(e.target.value)}
                 disabled={!!rememberedCredential}
                 className={!!rememberedCredential ? 'bg-muted' : ''}
               />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">পাসওয়ার্ড</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                 <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  {showPassword ? <EyeOff /> : <Eye />}
-                  <span className="sr-only">
-                    {showPassword ? 'Hide password' : 'Show password'}
-                  </span>
-                </Button>
-              </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">

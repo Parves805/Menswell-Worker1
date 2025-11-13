@@ -20,7 +20,7 @@
  * Key Security Decisions:
  * - Workers can only read and write their own profile and related data (including notifications).
  * - Workers can create chat messages in their own chat path.
- * - Admins (identified by a custom claim `isAdmin: true`) have broad read/write access.
+ * - Admins (identified by email `mafuz@gmail.com`) have broad read/write access.
  * - Listing other worker's data is allowed for any signed-in user for the admin panel.
  * - Categories and Slider Images are readable by any signed-in user, but only writable by admins.
  * - Production/Advance Entry Requests can be created by the worker who owns it. Admins can read/write all requests.
@@ -41,7 +41,7 @@ service cloud.firestore {
     }
     
     /**
-     * @description Checks if the user has an 'isAdmin' custom claim.
+     * @description Checks if the user is the admin based on their email.
      */
     function isAdmin() {
       return isSignedIn() && request.auth.token.email == 'mafuz@gmail.com';
@@ -69,12 +69,13 @@ service cloud.firestore {
      * users if they are querying by 'contact' for login purposes.
      */
     function isSafeWorkerList() {
-        let isContactQuery = request.query.where[0][0] == 'contact' && request.query.where[0][1] == '==';
-        let isLimited = request.query.limit == 1;
-
-        // Allow if any signed-in user is listing (for admin panel)
-        // OR it's an unauthenticated, specific, limited query by contact number for login.
-        return isSignedIn() || (request.auth == null && isContactQuery && isLimited);
+        // Ensure that if a where clause exists, it's the specific one we allow for login.
+        // A direct list without a where clause is allowed for signed-in users (admins).
+        return isSignedIn() || 
+               (request.auth == null && 
+                request.query.where[0][0] == 'contact' && 
+                request.query.where[0][1] == '==' && 
+                request.query.limit == 1);
     }
 
     /**
@@ -83,10 +84,10 @@ service cloud.firestore {
      */
     match /workers/{workerId} {
       allow get: if isOwner(workerId) || isAdmin();
-      allow list: if isSignedIn();
+      allow list: if isSafeWorkerList();
       allow create: if isOwner(workerId) && request.resource.data.id == workerId;
-      allow update: if isExistingOwner(workerId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(workerId);
+      allow update: if isOwner(workerId) || isAdmin();
+      allow delete: if isOwner(workerId) || isAdmin();
     }
 
     /**
@@ -140,13 +141,13 @@ service cloud.firestore {
      */
     match /productionEntryRequests/{requestId} {
       // Worker can create their own request.
-      // Admin can create requests on behalf of others (covered by isAdmin write).
       allow create: if isOwner(request.resource.data.workerId);
 
       // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
-      // Any signed-in user (effectively an admin on the admin panel) can list all requests.
-      allow list: if isSignedIn();
+      
+      // Admins can list all requests.
+      allow list: if isAdmin();
       
       // Admins can update (approve/reject) any request.
       // Workers cannot update their own requests.
@@ -165,8 +166,8 @@ service cloud.firestore {
       allow create: if isOwner(request.resource.data.workerId);
       // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
-      // Any signed-in user (admin panel) can list all requests.
-      allow list: if isSignedIn();
+      // Admins can list all requests.
+      allow list: if isAdmin();
       // Admins can update (approve/reject) any request.
       allow update: if isAdmin();
       // Admins can delete requests.
