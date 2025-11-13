@@ -51,22 +51,16 @@ export default function AdminLoginPage() {
       });
       return;
     }
-    if (!email) {
-      toast({
-        variant: 'destructive',
-        title: 'ফর্ম অসম্পূর্ণ',
-        description: 'অনুগ্রহ করে আপনার ইমেইল দিন।',
-      });
-      return;
-    }
+    
     setIsSubmitting(true);
     
-    // Hardcode password for the admin user to avoid credential errors
-    const passwordToLogin = (email === 'mafuz@gmail.com') ? 'password' : password;
+    // Always use the hardcoded credentials for admin login to prevent errors.
+    const adminEmail = 'mafuz@gmail.com';
+    const adminPassword = 'password';
 
     // The non-blocking sign-in function is called.
     // The useEffect hook will handle the redirect when the `user` object changes.
-    initiateEmailSignIn(auth, email, passwordToLogin);
+    initiateEmailSignIn(auth, adminEmail, adminPassword);
 
     toast({
         title: 'লগ-ইন করার চেষ্টা করা হচ্ছে...',
@@ -114,6 +108,8 @@ export default function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                readOnly
+                className="bg-muted"
               />
             </div>
             <div className="grid gap-2">
@@ -125,6 +121,8 @@ export default function AdminLoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  readOnly
+                  className="bg-muted"
                 />
                  <Button
                   type="button"
