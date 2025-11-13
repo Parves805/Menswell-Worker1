@@ -13,13 +13,12 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Check, X } from 'lucide-react';
+import { Check, X, Eye } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   useCollection,
@@ -32,6 +31,8 @@ import { collection, query, doc, orderBy } from 'firebase/firestore';
 import type { AdvancePaymentRequest } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 
 const formatCurrency = (amount: number) => {
     const formatted = new Intl.NumberFormat('bn-BD', {
@@ -47,7 +48,112 @@ const formatCurrency = (amount: number) => {
     return formatted;
 };
 
-function RequestsTable({
+function RequestCard({
+    request,
+    onApprove,
+    onReject,
+    processingId
+} : {
+    request: AdvancePaymentRequest;
+    onApprove: (request: AdvancePaymentRequest) => void;
+    onReject: (request: AdvancePaymentRequest) => void;
+    processingId: string | null;
+}) {
+    const getStatusVariant = (status: string) => {
+        switch (status) {
+        case 'approved':
+            return 'default';
+        case 'rejected':
+            return 'destructive';
+        default:
+            return 'secondary';
+        }
+    };
+
+    return (
+        <Card>
+            <CardContent className="p-4 flex flex-col gap-4">
+                <div className="flex justify-between items-start">
+                    <div className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10">
+                            <AvatarImage src={`https://picsum.photos/seed/${request.workerId}/40/40`} alt={request.workerName} />
+                            <AvatarFallback>{request.workerName?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-semibold">{request.workerName}</p>
+                            <p className="text-xs text-muted-foreground">
+                                {new Date(request.requestedAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' })}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="text-right">
+                        <p className="text-lg font-bold text-primary">{formatCurrency(request.amount)}</p>
+                        <Badge variant={getStatusVariant(request.status)} className="mt-1">{request.status}</Badge>
+                    </div>
+                </div>
+
+                <div className="flex justify-end gap-2 items-center">
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button variant="ghost" size="sm"><Eye className="mr-2 h-4 w-4" /> বিস্তারিত দেখুন</Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>অগ্রিম অনুরোধের বিস্তারিত</DialogTitle>
+                                <DialogDescription>কর্মী {request.workerName}-এর দ্বারা করা অনুরোধ।</DialogDescription>
+                            </DialogHeader>
+                             <div className="space-y-3 pt-4 font-sans">
+                                <div className="flex justify-between items-center border-b pb-2">
+                                    <span className="text-sm text-muted-foreground">কর্মী</span>
+                                    <span className="font-medium text-sm">{request.workerName}</span>
+                                </div>
+                                <div className="flex justify-between items-center border-b pb-2">
+                                    <span className="text-sm text-muted-foreground">অনুরোধের তারিখ</span>
+                                    <span className="font-medium text-sm">{new Date(request.requestedAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                                </div>
+                                <div className="flex justify-between items-center border-b pb-2">
+                                    <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
+                                    <Badge variant={getStatusVariant(request.status)}>{request.status}</Badge>
+                                </div>
+                                <div className="bg-muted p-4 rounded-md mt-4">
+                                    <div className='flex justify-between items-center'>
+                                        <span className="text-base font-semibold">অনুরোধকৃত পরিমাণ</span>
+                                        <span className="font-bold text-xl text-primary">{formatCurrency(request.amount)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </DialogContent>
+                    </Dialog>
+
+                    {request.status === 'pending' && (
+                    <>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-green-600 hover:bg-green-50 hover:text-green-700 border-green-200 hover:border-green-300"
+                            onClick={() => onApprove(request)}
+                            disabled={processingId === request.id}
+                        >
+                            <Check className="h-4 w-4" />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200 hover:border-red-300"
+                            onClick={() => onReject(request)}
+                            disabled={processingId === request.id}
+                        >
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+function RequestsList({
   requests,
   isLoading,
   onApprove,
@@ -60,107 +166,52 @@ function RequestsTable({
   onReject: (request: AdvancePaymentRequest) => void;
   processingId: string | null;
 }) {
-  const getStatusVariant = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return 'default';
-      case 'rejected':
-        return 'destructive';
-      default:
-        return 'secondary';
-    }
-  };
+  
+  if (isLoading) {
+    return (
+        <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+                 <Card key={i}>
+                    <CardContent className="p-4">
+                        <div className="flex justify-between items-start">
+                            <div className="flex items-center gap-3">
+                                <Skeleton className="h-10 w-10 rounded-full" />
+                                <div className='space-y-2'>
+                                    <Skeleton className="h-4 w-24" />
+                                    <Skeleton className="h-3 w-16" />
+                                </div>
+                            </div>
+                            <div className="text-right space-y-2">
+                                <Skeleton className="h-6 w-20 ml-auto" />
+                                <Skeleton className="h-5 w-16 ml-auto" />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    )
+  }
+
+  if (!requests || requests.length === 0) {
+     return (
+        <div className="flex flex-col items-center justify-center text-center h-48 rounded-md border border-dashed">
+            <p className="text-muted-foreground">এই বিভাগে কোনো অনুরোধ পাওয়া যায়নি।</p>
+        </div>
+     );
+  }
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>কর্মী</TableHead>
-            <TableHead>তারিখ</TableHead>
-            <TableHead>স্ট্যাটাস</TableHead>
-            <TableHead className="text-right">পরিমাণ</TableHead>
-            <TableHead className="text-center">কার্যকলাপ</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading &&
-            Array.from({ length: 3 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell>
-                  <Skeleton className="h-5 w-24" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-5 w-20" />
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-6 w-16" />
-                </TableCell>
-                <TableCell className="text-right">
-                  <Skeleton className="h-5 w-16 ml-auto" />
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex justify-center gap-2">
-                    <Skeleton className="h-8 w-8 rounded-full" />
-                    <Skeleton className="h-8 w-8 rounded-full" />
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          {!isLoading && requests?.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={5} className="h-24 text-center">
-                এই বিভাগে কোনো অনুরোধ পাওয়া যায়নি।
-              </TableCell>
-            </TableRow>
-          )}
-          {!isLoading &&
-            requests?.map((request) => (
-              <TableRow key={request.id}>
-                <TableCell className="font-medium">
-                  {request.workerName}
-                </TableCell>
-                <TableCell>
-                  {new Date(request.date).toLocaleDateString('bn-BD')}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={getStatusVariant(request.status)}>
-                    {request.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  {formatCurrency(request.amount)}
-                </TableCell>
-                <TableCell className="text-center">
-                  {request.status === 'pending' ? (
-                    <div className="flex justify-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-8 w-8 text-green-600 hover:bg-green-50 hover:text-green-700 border-green-200 hover:border-green-300"
-                        onClick={() => onApprove(request)}
-                        disabled={processingId === request.id}
-                      >
-                        <Check className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200 hover:border-red-300"
-                        onClick={() => onReject(request)}
-                        disabled={processingId === request.id}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    '-'
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-        </TableBody>
-      </Table>
+    <div className="space-y-3">
+      {requests.map((request) => (
+        <RequestCard 
+            key={request.id}
+            request={request}
+            onApprove={onApprove}
+            onReject={onReject}
+            processingId={processingId}
+        />
+      ))}
     </div>
   );
 }
@@ -219,6 +270,8 @@ export default function AdvanceRequestsPage() {
     const newExpense = {
         date: request.date,
         amount: request.amount,
+        description: `Advance to ${request.workerName}`,
+        category: 'Advance Payment',
     };
 
     const workerAdvanceColRef = collection(
@@ -331,7 +384,7 @@ export default function AdvanceRequestsPage() {
             <TabsTrigger value="rejected">বাতিল</TabsTrigger>
           </TabsList>
           <TabsContent value="pending">
-            <RequestsTable
+            <RequestsList
               requests={filteredRequests}
               isLoading={isLoading}
               onApprove={handleApprove}
@@ -340,7 +393,7 @@ export default function AdvanceRequestsPage() {
             />
           </TabsContent>
           <TabsContent value="approved">
-            <RequestsTable
+            <RequestsList
               requests={filteredRequests}
               isLoading={isLoading}
               onApprove={handleApprove}
@@ -349,7 +402,7 @@ export default function AdvanceRequestsPage() {
             />
           </TabsContent>
           <TabsContent value="rejected">
-            <RequestsTable
+            <RequestsList
               requests={filteredRequests}
               isLoading={isLoading}
               onApprove={handleApprove}
