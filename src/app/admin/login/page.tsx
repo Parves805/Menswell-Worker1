@@ -26,40 +26,32 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('mafuz@gmail.com');
+  const [password, setPassword] = useState('password');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   useEffect(() => {
-    // If auth state is loading, do nothing yet.
-    if (isUserLoading) {
-      return;
+    // If auth state is not loading and a user is logged in, redirect them.
+    if (!isUserLoading && user) {
+        // We can assume if a user is logged in on this page, they are an admin trying to get to the dashboard.
+        // The layout and firestore rules will handle non-admin users.
+        router.replace('/admin/dashboard');
     }
-
-    if (user) {
-      user.getIdTokenResult(true).then((idTokenResult) => {
-        if (idTokenResult.claims.email === 'mafuz@gmail.com') {
-          router.replace('/admin/dashboard');
-        } else {
-          // This should not happen if rules are set correctly, but as a fallback
-          if(auth) auth.signOut();
-          toast({
-            variant: 'destructive',
-            title: 'প্রবেশাধিকার নেই',
-            description: 'শুধুমাত্র অ্যাডমিনরা এই পৃষ্ঠায় প্রবেশ করতে পারবেন।',
-          });
-        }
-      }).catch(() => {
-          if(auth) auth.signOut();
-      });
-    }
-  }, [user, isUserLoading, auth, router, toast]);
+  }, [user, isUserLoading, router]);
 
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!auth || !email) {
+    if (!auth) {
+      toast({
+        variant: 'destructive',
+        title: 'ত্রুটি',
+        description: 'প্রমাণীকরণ পরিষেবা উপলব্ধ নয়।',
+      });
+      return;
+    }
+    if (!email || !password) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -69,31 +61,30 @@ export default function AdminLoginPage() {
     }
     setIsSubmitting(true);
     
-    // Use a fixed password for the admin user for now.
-    const finalPassword = email === 'mafuz@gmail.com' ? 'password' : password;
+    // The non-blocking sign-in function is called.
+    // The useEffect hook will handle the redirect when the `user` object changes.
+    initiateEmailSignIn(auth, email, password);
 
-    try {
-        await auth.signInWithEmailAndPassword(email, finalPassword);
-        // The useEffect will handle the redirect upon successful login and auth state change.
-        toast({
-            title: 'লগ-ইন সফল হয়েছে',
-            description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
-        });
-    } catch (error: any) {
-        let description = "একটি অজানা ত্রুটি ঘটেছে।";
-        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-            description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+    // Provide feedback to the user
+    toast({
+        title: 'লগ-ইন করার চেষ্টা করা হচ্ছে...',
+        description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
+    });
+
+    // Handle cases where login might fail silently (e.g., wrong password)
+    setTimeout(() => {
+        if (!auth.currentUser) {
+            setIsSubmitting(false);
+            toast({
+                variant: "destructive",
+                title: "লগ-ইন ব্যর্থ হয়েছে",
+                description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।",
+            });
         }
-        toast({
-            variant: "destructive",
-            title: "লগ-ইন ব্যর্থ হয়েছে",
-            description: description,
-        });
-    } finally {
-        setIsSubmitting(false);
-    }
+    }, 5000); // 5-second timeout to check login status
   };
 
+  // While checking auth state or if user is already logged in, show loading.
   if (isUserLoading || user) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center">
