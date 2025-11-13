@@ -132,7 +132,7 @@ export default function ExpensesPage() {
   };
 
   return (
-    <div>
+    <div className="">
       <div ref={printRef} className="p-4 bg-white absolute left-0 top-0 opacity-0 -z-50">
             <div className='text-center mb-2'>
                 <h1 className='text-2xl font-bold'>গার্মেন্টফ্লো</h1>
@@ -169,7 +169,7 @@ export default function ExpensesPage() {
               <div className="flex flex-col items-center gap-4 text-center">
                   <h1 className="text-2xl font-bold flex items-center gap-2"><Wallet2 /> খরচের বিবরণ</h1>
                   <p className="text-primary-foreground/80 max-w-prose">
-                  আপনার সমস্ত খরচের বিস্তারিত হিসাব দেখুন এবং নতুন খরচ যোগ করুন।
+                  আপনার খরচের হিসাব দেখুন ও অনুরোধ করুন।
                   </p>
                   <div className='flex gap-2'>
                     <Button asChild variant="secondary" className='shadow-lg'>
