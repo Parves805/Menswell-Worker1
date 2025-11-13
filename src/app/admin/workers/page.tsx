@@ -117,18 +117,25 @@ export default function WorkersPage() {
       {isLoading && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
-                <Card key={i} className="p-6">
-                    <Skeleton className="h-8 w-2/3 mb-4" />
-                    <div className="flex flex-col items-center">
+                <Card key={i} className="flex flex-col">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-muted/50 rounded-t-lg">
+                       <Skeleton className="h-4 w-20" />
+                       <Skeleton className="h-4 w-4" />
+                    </CardHeader>
+                    <CardContent className="pt-2 pb-4 bg-muted/50">
+                        <Skeleton className="h-7 w-28" />
+                    </CardContent>
+                    <div className="p-6 flex flex-col items-center text-center flex-1">
                         <Skeleton className="h-24 w-24 rounded-full mb-4" />
                         <Skeleton className="h-6 w-3/4 mb-2" />
                         <Skeleton className="h-4 w-1/2" />
                     </div>
-                     <div className="space-y-3 mt-4">
+                    <div className="px-6 pb-6 space-y-3">
                         <Skeleton className="h-4 w-full" />
                         <Skeleton className="h-4 w-full" />
                         <Skeleton className="h-4 w-full" />
-                     </div>
+                        <Skeleton className="h-4 w-full" />
+                    </div>
                 </Card>
             ))}
         </div>
