@@ -22,7 +22,7 @@ import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, u
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Expense } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Wallet2, PlusCircle, Download } from 'lucide-react';
+import { Wallet2, PlusCircle, Download, CircleDollarSign } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,7 @@ import { DatePicker } from '@/components/DatePicker';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import Link from 'next/link';
 
 
 const formatCurrency = (amount: number) => {
@@ -53,97 +54,9 @@ const formatCurrency = (amount: number) => {
     return formatted;
 };
 
-function AddExpenseDialog({ open, onOpenChange, onExpenseAdded }: { open: boolean, onOpenChange: (open: boolean) => void, onExpenseAdded: () => void }) {
-  const { toast } = useToast();
-  const firestore = useFirestore();
-  const [date, setDate] = useState<Date | undefined>(new Date());
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('');
-  const [amount, setAmount] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!date || !description || !category || amount <= 0 || !firestore) {
-      toast({
-        variant: 'destructive',
-        title: 'ফর্ম অসম্পূর্ণ',
-        description: 'অনুগ্রহ করে সমস্ত ঘর পূরণ করুন।',
-      });
-      return;
-    }
-    setIsSubmitting(true);
-    
-    const newExpense = {
-      date: date.toISOString(),
-      description,
-      category,
-      amount,
-    };
-
-    try {
-      await addDocumentNonBlocking(collection(firestore, 'expenses'), newExpense);
-      toast({
-        title: 'খরচ যোগ হয়েছে',
-        description: 'আপনার নতুন খরচ সফলভাবে যোগ করা হয়েছে।',
-      });
-      // Reset form and close dialog
-      setDescription('');
-      setCategory('');
-      setAmount(0);
-      setDate(new Date());
-      onExpenseAdded();
-      onOpenChange(false);
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'ত্রুটি',
-        description: 'খরচ যোগ করার সময় একটি সমস্যা হয়েছে।',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>নতুন খরচ যোগ করুন</DialogTitle>
-          <DialogDescription>আপনার কোম্পানির একটি নতুন খরচ যোগ করুন।</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="date">তারিখ</Label>
-            <DatePicker value={date} onSelect={setDate} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="description">বিবরণ</Label>
-            <Input id="description" value={description} onChange={(e) => setDescription(e.target.value)} required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="category">ক্যাটাগরি</Label>
-            <Input id="category" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g., কাঁচামাল" required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="amount">পরিমাণ</Label>
-            <Input id="amount" type="number" value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} required />
-          </div>
-          <DialogFooter>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'জমা হচ্ছে...' : 'খরচ যোগ করুন'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 export default function ExpensesPage() {
   const firestore = useFirestore();
   const { user } = useUser();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [key, setKey] = useState(0); // To force re-fetch
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -254,7 +167,6 @@ export default function ExpensesPage() {
                 </TableBody>
             </Table>
        </div>
-      <AddExpenseDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} onExpenseAdded={handleExpenseAdded} />
 
        <Card className="w-full bg-primary text-primary-foreground border-none">
           <CardContent className="pt-6">
@@ -264,9 +176,11 @@ export default function ExpensesPage() {
                   আপনার সমস্ত খরচের বিস্তারিত হিসাব দেখুন এবং নতুন খরচ যোগ করুন।
                   </p>
                   <div className='flex gap-2'>
-                    <Button onClick={() => setIsDialogOpen(true)} variant="secondary" className='shadow-lg'>
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        নতুন খরচ
+                    <Button asChild variant="secondary" className='shadow-lg'>
+                        <Link href="/request-advance">
+                            <CircleDollarSign className="mr-2 h-4 w-4" />
+                            টাকার অনুরোধ
+                        </Link>
                     </Button>
                     <Button onClick={handleDownloadPdf} variant="secondary" className='shadow-lg'>
                         <Download className="mr-2 h-4 w-4" />
