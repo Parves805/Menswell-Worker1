@@ -63,6 +63,14 @@ service cloud.firestore {
     function isExistingOwner(userId) {
         return isOwner(userId) && resource != null;
     }
+    
+    /**
+     * @description Checks if the query on a request collection is valid.
+     * Users can query their own requests, admins can query all.
+     */
+    function isQueryingOwnData() {
+        return request.query.where[0][0] == 'workerId' && request.query.where[0][2] == request.auth.uid;
+    }
 
     /**
      * @description Checks if the list query on the workers collection is safe.
@@ -70,12 +78,13 @@ service cloud.firestore {
      * users if they are querying by 'contact' for login purposes.
      */
     function isSafeWorkerList() {
-        let isContactQuery = request.query.where[0][0] == 'contact' && request.query.where[0][1] == '==';
-        let isLimited = request.query.limit == 1;
-
         // Allow if any signed-in user is listing (for admin panel)
         // OR it's an unauthenticated, specific, limited query by contact number for login.
-        return isSignedIn() || (request.auth == null && isContactQuery && isLimited);
+        return isSignedIn() || 
+               (request.auth == null && 
+                request.query.where[0][0] == 'contact' && 
+                request.query.where[0][1] == '==' && 
+                request.query.limit == 1);
     }
 
     /**
@@ -84,10 +93,10 @@ service cloud.firestore {
      */
     match /workers/{workerId} {
       allow get: if isOwner(workerId) || isAdmin();
-      allow list: if isSignedIn();
+      allow list: if isSafeWorkerList();
       allow create: if isOwner(workerId) && request.resource.data.id == workerId;
-      allow update: if isExistingOwner(workerId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(workerId);
+      allow update: if isOwner(workerId) || isAdmin();
+      allow delete: if isOwner(workerId) || isAdmin();
     }
 
     /**
@@ -122,7 +131,7 @@ service cloud.firestore {
      */
     match /categories/{categoryId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     /**
@@ -132,7 +141,7 @@ service cloud.firestore {
      */
     match /sliderImages/{sliderImageId} {
         allow read: if isSignedIn();
-        allow write: if isSignedIn(); // DEV ONLY: was isAdmin()
+        allow write: if isAdmin();
     }
     
     /**
@@ -141,17 +150,17 @@ service cloud.firestore {
      */
     match /productionEntryRequests/{requestId} {
       // Worker can create their own request.
-      // Admin can create requests on behalf of others (covered by isAdmin write).
       allow create: if isOwner(request.resource.data.workerId);
 
       // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
+      
       // Any signed-in user (effectively an admin on the admin panel) can list all requests.
       allow list: if isSignedIn();
       
       // Admins can update (approve/reject) any request.
       // Workers cannot update their own requests.
-      allow update: if isSignedIn();
+      allow update: if isAdmin();
       
       // Admins can delete requests. Workers cannot.
       allow delete: if isAdmin();
@@ -177,10 +186,11 @@ service cloud.firestore {
     /**
      * @description Rules for the /expenses/{expenseId} collection.
      * @path /expenses/{expenseId}
-     * @principle Allows any signed in user to CUD. Should be restricted to admins.
+     * @principle Allows only admins to CUD. Anyone signed in can read.
      */
     match /expenses/{expenseId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     /**
