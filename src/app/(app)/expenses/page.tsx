@@ -132,7 +132,7 @@ export default function ExpensesPage() {
   };
 
   return (
-    <div className='space-y-6'>
+    <div>
       <div ref={printRef} className="p-4 bg-white absolute left-0 top-0 opacity-0 -z-50">
             <div className='text-center mb-2'>
                 <h1 className='text-2xl font-bold'>গার্মেন্টফ্লো</h1>
@@ -187,7 +187,7 @@ export default function ExpensesPage() {
           </CardContent>
       </Card>
 
-      <Card>
+      <Card className="mt-6">
           <CardContent className='pt-6'>
               <Card className="mb-6">
                 <CardHeader className="pb-2">
