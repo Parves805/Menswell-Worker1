@@ -61,7 +61,6 @@ export default function AdminDashboardPage() {
 
   const [productionData, setProductionData] = React.useState<{ date: string; pieces: number }[]>([]);
   const [totalPieces, setTotalPieces] = React.useState(0);
-  const [totalOvertime, setTotalOvertime] = React.useState(0);
   const [totalAdvance, setTotalAdvance] = React.useState(0);
   const [totalExpenses, setTotalExpenses] = React.useState(0);
   const [monthlyExpenses, setMonthlyExpenses] = React.useState(0);
@@ -74,7 +73,6 @@ export default function AdminDashboardPage() {
 
     const fetchData = async () => {
       let totalPcs = 0;
-      let totalOt = 0;
       let totalAdv = 0;
       const prodData: { date: string, pieces: number }[] = [];
 
@@ -86,7 +84,6 @@ export default function AdminDashboardPage() {
         prodSnapshot.forEach(doc => {
             const data = doc.data();
             totalPcs += data.pieceCount || 0;
-            totalOt += data.overtimeHours || 0;
             const dateStr = new Date(data.date).toLocaleDateString('en-CA');
             const existingEntry = prodData.find(e => e.date === dateStr);
             if (existingEntry) {
@@ -102,7 +99,6 @@ export default function AdminDashboardPage() {
         });
       }
       setTotalPieces(totalPcs);
-      setTotalOvertime(totalOt);
       setTotalAdvance(totalAdv);
       setProductionData(prodData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
     };
@@ -185,20 +181,6 @@ export default function AdminDashboardPage() {
             <div>
               <div className="text-2xl font-bold">{totalPieces.toLocaleString('bn-BD')} পিস</div>
               <p className="text-xs text-muted-foreground">আজ সকল কর্মীর মোট কাজ</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <div className='flex flex-row items-center justify-between'>
-              <CardTitle className="text-sm font-medium">মোট ওভারটাইম</CardTitle>
-              <Hourglass className="h-4 w-4 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div>
-              <div className="text-2xl font-bold">{totalOvertime.toLocaleString('bn-BD')} ঘণ্টা</div>
-              <p className="text-xs text-muted-foreground">আজকের মোট ওভারটাইম</p>
             </div>
           </CardContent>
         </Card>
