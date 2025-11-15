@@ -84,10 +84,19 @@ export default function DashboardPage() {
   const { data: allExpenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
   const { data: sliderImages, isLoading: isLoadingSlider } = useCollection<SliderImage>(sliderImagesQuery);
 
-  const totalEarnings = React.useMemo(() => {
+  const totalProductionEarnings = React.useMemo(() => {
     if (!allEntries) return 0;
     return allEntries.reduce((sum, entry) => sum + (entry.total || 0), 0);
   }, [allEntries]);
+  
+  const totalAdvanceTaken = React.useMemo(() => {
+    if (!allAdvances) return 0;
+    return allAdvances.reduce((sum, advance) => sum + (advance.amount || 0), 0);
+  }, [allAdvances]);
+
+  const netEarnings = React.useMemo(() => {
+    return totalProductionEarnings - totalAdvanceTaken;
+  }, [totalProductionEarnings, totalAdvanceTaken]);
   
   const monthlyProduction = React.useMemo(() => {
     if (!allEntries) return 0;
@@ -132,9 +141,9 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm">মোট আয়</p>
-              {isLoadingAllEntries ? <Skeleton className="h-9 w-36 mt-1 bg-white/20" /> : (
+              {isLoadingAllEntries || isLoadingAdvances ? <Skeleton className="h-9 w-36 mt-1 bg-white/20" /> : (
                 <p className="text-3xl font-bold">
-                    {formatCurrency(totalEarnings)}
+                    {formatCurrency(netEarnings)}
                 </p>
               )}
             </div>
