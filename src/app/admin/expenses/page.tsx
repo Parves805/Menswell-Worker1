@@ -18,8 +18,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, query, orderBy, doc, increment } from 'firebase/firestore';
 import type { Worker, Expense } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Wallet, PlusCircle } from 'lucide-react';
@@ -47,7 +47,7 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
-function RequestAdvanceDialog({ open, onOpenChange, onRequesAdded }: { open: boolean, onOpenChange: (open: boolean) => void, onRequesAdded: () => void }) {
+function GiveExpenseToWorkerDialog({ open, onOpenChange, onExpenseGiven }: { open: boolean, onOpenChange: (open: boolean) => void, onExpenseGiven: () => void }) {
   const { toast } = useToast();
   const firestore = useFirestore();
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -80,32 +80,43 @@ function RequestAdvanceDialog({ open, onOpenChange, onRequesAdded }: { open: boo
         return;
     }
 
-    const newRequest = {
-      date: date.toISOString(),
-      workerId: worker.id,
-      workerName: worker.name,
-      amount: amount,
-      status: 'pending',
-      requestedAt: new Date().toISOString(),
-    };
-
     try {
-      await addDocumentNonBlocking(collection(firestore, 'advancePaymentRequests'), newRequest);
-      toast({
-        title: 'অনুরোধ পাঠানো হয়েছে',
-        description: `${worker.name}-এর জন্য অগ্রিম টাকার অনুরোধ সফলভাবে পাঠানো হয়েছে।`,
+      // 1. Add to worker's advancePayments subcollection
+      const workerAdvanceColRef = collection(firestore, 'workers', selectedWorkerId, 'advancePayments');
+      await addDocumentNonBlocking(workerAdvanceColRef, {
+        date: date.toISOString(),
+        workerId: selectedWorkerId,
+        amount: amount,
+        deducted: false, // Assuming it's an advance to be deducted later
       });
+      
+      // 2. Add to the main expenses collection
+      const expensesColRef = collection(firestore, 'expenses');
+       await addDocumentNonBlocking(expensesColRef, {
+            date: date.toISOString(),
+            amount: amount,
+            description: `Advance to ${worker.name}`,
+            category: 'Advance Payment',
+        });
+
+      toast({
+        title: 'টাকা প্রদান সফল হয়েছে',
+        description: `${worker.name}-কে ${formatCurrency(amount)} প্রদান করা হয়েছে।`,
+      });
+      
       // Reset form and close dialog
       setSelectedWorkerId('');
       setAmount(0);
       setDate(new Date());
-      onRequesAdded();
+      onExpenseGiven();
       onOpenChange(false);
+
     } catch (error) {
+      console.error("Error giving expense to worker:", error);
       toast({
         variant: 'destructive',
         title: 'ত্রুটি',
-        description: 'টাকার অনুরোধ পাঠানোর সময় একটি সমস্যা হয়েছে।',
+        description: 'কর্মীকে টাকা দেওয়ার সময় একটি সমস্যা হয়েছে।',
       });
     } finally {
       setIsSubmitting(false);
@@ -116,8 +127,8 @@ function RequestAdvanceDialog({ open, onOpenChange, onRequesAdded }: { open: boo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>কর্মীর জন্য অগ্রিম এন্ট্রি</DialogTitle>
-          <DialogDescription>একজন কর্মীর জন্য অগ্রিম টাকার অনুরোধ তৈরি করুন।</DialogDescription>
+          <DialogTitle>কর্মীকে খরচ দিন</DialogTitle>
+          <DialogDescription>একজন কর্মীকে সরাসরি খরচের টাকা প্রদান করুন।</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -149,7 +160,7 @@ function RequestAdvanceDialog({ open, onOpenChange, onRequesAdded }: { open: boo
           </div>
           <DialogFooter>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'পাঠানো হচ্ছে...' : 'অনুরোধ পাঠান'}
+              {isSubmitting ? 'প্রদান করা হচ্ছে...' : 'টাকা প্রদান করুন'}
             </Button>
           </DialogFooter>
         </form>
@@ -246,13 +257,13 @@ function AddExpenseDialog({ isOpen, onOpenChange, onExpenseAdded }: { isOpen: bo
 
 
 export default function AdminExpensesPage() {
-  const [isAdvanceDialogOpen, setIsAdvanceDialogOpen] = useState(false);
-  const [isExpenseDialogOpen, setIsExpenseDialogOpen] = useState(false);
+  const [isGiveExpenseDialogOpen, setIsGiveExpenseDialogOpen] = useState(false);
+  const [isAddExpenseDialogOpen, setIsAddExpenseDialogOpen] = useState(false);
   const [key, setKey] = useState(0); 
   const firestore = useFirestore();
 
-  const handleRequestAdded = () => {
-    // This could potentially trigger a re-fetch of requests if they were displayed here
+  const handleExpenseGiven = () => {
+    setKey(prev => prev + 1); // Refetch expenses
   }
   
   const handleExpenseAdded = () => {
@@ -285,8 +296,8 @@ export default function AdminExpensesPage() {
 
   return (
     <div className='space-y-6'>
-      <RequestAdvanceDialog open={isAdvanceDialogOpen} onOpenChange={setIsAdvanceDialogOpen} onRequesAdded={handleRequestAdded} />
-      <AddExpenseDialog isOpen={isExpenseDialogOpen} onOpenChange={setIsExpenseDialogOpen} onExpenseAdded={handleExpenseAdded} />
+      <GiveExpenseToWorkerDialog open={isGiveExpenseDialogOpen} onOpenChange={setIsGiveExpenseDialogOpen} onExpenseGiven={handleExpenseGiven} />
+      <AddExpenseDialog isOpen={isAddExpenseDialogOpen} onOpenChange={setIsAddExpenseDialogOpen} onExpenseAdded={handleExpenseAdded} />
 
        <Card className="w-full">
           <CardHeader>
@@ -295,7 +306,7 @@ export default function AdminExpensesPage() {
               খরচ এবং অগ্রিম
             </CardTitle>
             <CardDescription>
-              এখান থেকে আপনি কোম্পানির সাধারণ খরচ এবং কর্মীদের জন্য অগ্রিম টাকার অনুরোধ তৈরি করতে পারবেন।
+              এখান থেকে আপনি কোম্পানির সাধারণ খরচ এবং কর্মীদের প্রদত্ত খরচ পরিচালনা করতে পারবেন।
             </CardDescription>
           </CardHeader>
           <CardContent className="grid md:grid-cols-2 gap-6 pt-6">
@@ -304,19 +315,19 @@ export default function AdminExpensesPage() {
                   <p className="text-muted-foreground text-sm">
                     কোম্পানির সাধারণ খরচ, যেমন একসেসোরিজ ক্রয় বা ইউটিলিটি বিল, এখানে যোগ করুন।
                   </p>
-                  <Button onClick={() => setIsExpenseDialogOpen(true)} variant="outline">
+                  <Button onClick={() => setIsAddExpenseDialogOpen(true)} variant="outline">
                       <PlusCircle className="mr-2 h-4 w-4" />
                       খরচ যোগ করুন
                   </Button>
               </div>
                <div className="flex flex-col items-center gap-4 text-center p-8 border-2 border-dashed rounded-lg">
-                  <h3 className="font-semibold text-lg">কর্মীর জন্য অগ্রিম এন্ট্রি</h3>
+                  <h3 className="font-semibold text-lg">কর্মীকে খরচ দিন</h3>
                   <p className="text-muted-foreground text-sm">
-                    একজন কর্মীর পক্ষ থেকে অগ্রিম টাকার অনুরোধ তৈরি করতে এই বাটনটি ক্লিক করুন।
+                    একজন কর্মীকে مباشرة খরচের টাকা প্রদান করতে এই বাটনটি ক্লিক করুন।
                   </p>
-                  <Button onClick={() => setIsAdvanceDialogOpen(true)} className='shadow-lg'>
+                  <Button onClick={() => setIsGiveExpenseDialogOpen(true)} className='shadow-lg'>
                       <PlusCircle className="mr-2 h-4 w-4" />
-                      অগ্রিম এন্ট্রি করুন
+                      কর্মীকে টাকা দিন
                   </Button>
               </div>
           </CardContent>
@@ -368,7 +379,7 @@ export default function AdminExpensesPage() {
                         <TableRow key={item.id}>
                             <TableCell>{new Date(item.date).toLocaleDateString('bn-BD')}</TableCell>
                             <TableCell className="font-medium">{item.description}</TableCell>
-                            <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
+                            <TableCell><Badge variant={item.category === 'Advance Payment' ? 'secondary' : 'outline'}>{item.category}</Badge></TableCell>
                             <TableCell className="text-right">{formatCurrency(item.amount)}</TableCell>
                         </TableRow>
                     ))}
@@ -387,3 +398,5 @@ export default function AdminExpensesPage() {
     </div>
   );
 }
+
+    
