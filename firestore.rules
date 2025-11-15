@@ -19,6 +19,8 @@
  * - /sliderImages/{sliderImageId}: Stores images for the user dashboard slider.
  * - /settings/global: Stores global application settings.
  * - /sentNotifications/{notificationId}: Stores a log of notifications sent by admins.
+ * - /customers/{customerId}: Stores customer information.
+ * - /investments/{investmentId}: Stores investment and general expense records.
  *
  * Key Security Decisions:
  * - Workers can only read and write their own profile and related data (including notifications).
@@ -27,7 +29,7 @@
  * - Listing other worker's data is allowed for admins.
  * - Categories, Slider Images and Settings are readable by any signed-in user, but only writable by admins.
  * - Production/Advance Entry Requests can be created by the worker who owns it. Admins can read/write all requests.
- * - Sent Notifications are only readable and writable by admins.
+ * - Sent Notifications, Customers, and Investments are only readable and writable by admins.
  *
  * Path-Based Authorization:
  * - Worker subcollections like notifications are nested under `/workers/{workerId}`. This allows
@@ -218,6 +220,24 @@ service cloud.firestore {
      * @principle Allows only admins to read and write.
      */
     match /sentNotifications/{notificationId} {
+        allow read, write: if isAdmin();
+    }
+    
+    /**
+     * @description Rules for the /customers collection and subcollections.
+     * @path /customers/{customerId}
+     * @principle Allows only admins to read and write all customer data.
+     */
+    match /customers/{customerId}/{subcollection=**} {
+      allow read, write: if isAdmin();
+    }
+
+    /**
+     * @description Rules for the /investments collection.
+     * @path /investments/{investmentId}
+     * @principle Allows only admins to read and write all investment data.
+     */
+    match /investments/{investmentId} {
         allow read, write: if isAdmin();
     }
   }

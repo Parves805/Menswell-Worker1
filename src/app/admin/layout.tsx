@@ -18,6 +18,8 @@ import {
   User,
   PanelLeft,
   Hourglass,
+  Briefcase,
+  TrendingUp,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -42,10 +44,12 @@ import { doc } from 'firebase/firestore';
 const mainNavItems: NavItem[] = [
   { title: 'ড্যাশবোর্ড', href: '/admin/dashboard', icon: <Home /> },
   { title: 'কর্মী', href: '/admin/workers', icon: <Users /> },
+  { title: 'কাস্টমার', href: '/admin/customers', icon: <Briefcase /> },
   { title: 'উৎপাদন', href: '/admin/production', icon: <Scissors /> },
   { title: 'উৎপাদন অনুরোধ', href: '/admin/production-requests', icon: <CheckSquare /> },
   { title: 'অ্যাডভান্স অনুরোধ', href: '/admin/advance-requests', icon: <Wallet /> },
   { title: 'কর্মীর অগ্রিম', href: '/admin/expenses', icon: <Hourglass /> },
+  { title: 'ইনভেস্টমেন্ট', href: '/admin/investments', icon: <TrendingUp /> },
   { title: 'ক্যাটাগরি', href: '/admin/categories', icon: <Shapes /> },
   { title: 'স্লাইডার', href: '/admin/slider', icon: <ImageIcon /> },
   { title: 'চ্যাট', href: '/admin/chat', icon: <MessageSquare /> },
@@ -99,30 +103,12 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const pathname = usePathname();
   
   const handleLogout = React.useCallback(() => {
     if (auth) {
       auth.signOut().then(() => router.replace('/admin/login'));
     }
   }, [auth, router]);
-  
-  if (isUserLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-muted">
-        <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
-      </div>
-    );
-  }
-  
-  // Render login page without the layout
-  if (pathname === '/admin/login') {
-      return (
-          <div className="flex min-h-screen items-center justify-center bg-muted">
-              {children}
-          </div>
-      );
-  }
   
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -179,6 +165,49 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // On initial load, don't render anything until auth state is known.
+  if (isUserLoading) {
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-muted">
+            <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
+        </div>
+    );
+  }
+
+  // If auth is loaded and there is no user, and we are not on the login page, redirect.
+  if (!user && pathname !== '/admin/login') {
+      router.replace('/admin/login');
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-muted">
+            <p>লগইন পৃষ্ঠায় নিয়ে যাওয়া হচ্ছে...</p>
+        </div>
+      );
+  }
+  
+  // If a user is logged in, but is not the admin, redirect to user dashboard
+  if (user && user.email !== 'mafuz@gmail.com') {
+      router.replace('/dashboard');
+      return (
+         <div className="flex min-h-screen items-center justify-center">
+            <p>ব্যবহারকারী ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...</p>
+        </div>
+      );
+  }
+  
+  // If on login page, render only the children (the login form).
+  if (pathname === '/admin/login') {
+      return (
+          <div className="flex min-h-screen items-center justify-center bg-muted">
+              {children}
+          </div>
+      );
+  }
+
+  // If user is authenticated as admin, render the full layout.
   return (
       <div className="admin-panel">
         <AdminLayoutContent>{children}</AdminLayoutContent>

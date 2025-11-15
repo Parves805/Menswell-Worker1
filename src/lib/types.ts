@@ -129,6 +129,14 @@ export type Expense = {
   workerName?: string;
 }
 
+export type Investment = {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  category: string;
+}
+
 
 export type AppSettings = {
     companyName?: string;
@@ -175,4 +183,32 @@ export type ActivityLog = {
     description: string;
 }
 
-    
+export type Customer = {
+    id: string;
+    name: string;
+    contact: string;
+    address: string;
+    totalBilled: number;
+    totalPaid: number;
+}
+
+export type Sale = {
+    id: string;
+    customerId: string;
+    date: string;
+    items: {
+        description: string;
+        quantity: number;
+        price: number;
+    }[];
+    totalAmount: number;
+    amountPaid: number;
+}
+
+export type Payment = {
+    id: string;
+    customerId: string;
+    date: string;
+    amount: number;
+    notes?: string;
+}
