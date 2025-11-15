@@ -90,100 +90,101 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // Render the full layout only when we are sure a user is logged in.
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background text-foreground px-4 sm:px-6">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0 md:hidden"
-              >
-                <PanelLeft className="h-5 w-5" />
-                <span className="sr-only">Toggle navigation menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left">
-              <nav className="grid gap-6 text-lg font-medium">
-                <Link
-                  href="#"
-                  className="flex items-center gap-2 text-lg font-semibold"
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
+          <div className="flex items-center gap-4">
+            <Sheet>
+                <SheetTrigger asChild>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0 md:hidden"
                 >
-                  <GarmentFlowIcon className="h-6 w-6" />
-                  <span className="sr-only">{companyName}</span>
+                    <PanelLeft className="h-5 w-5" />
+                    <span className="sr-only">Toggle navigation menu</span>
+                </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="md:hidden">
+                <nav className="grid gap-6 text-lg font-medium">
+                    <Link
+                    href="#"
+                    className="flex items-center gap-2 text-lg font-semibold"
+                    >
+                    <GarmentFlowIcon className="h-6 w-6" />
+                    <span className="sr-only">{companyName}</span>
+                    </Link>
+                    {mainNavItems.map((item) => (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className={cn(
+                            'flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground',
+                            pathname.startsWith(item.href) ? 'text-foreground' : ''
+                            )}
+                        >
+                            {item.icon}
+                            {item.title}
+                        </Link>
+                    ))}
+                </nav>
+                </SheetContent>
+            </Sheet>
+
+            <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
+                <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+                    <GarmentFlowIcon className="h-6 w-6 text-primary" />
+                    <span className="sr-only">{companyName}</span>
                 </Link>
                 {mainNavItems.map((item) => (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                        'flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground',
-                        pathname.startsWith(item.href) ? 'text-foreground' : ''
-                        )}
-                    >
-                        {item.icon}
-                        {item.title}
-                    </Link>
-                ))}
-              </nav>
-            </SheetContent>
-          </Sheet>
-
-          <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
-             <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-                <GarmentFlowIcon className="h-6 w-6 text-primary" />
-                <span className="sr-only">{companyName}</span>
-            </Link>
-            {mainNavItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'text-sm font-medium transition-colors hover:text-primary',
-                  pathname.startsWith(item.href) ? 'text-primary' : 'text-muted-foreground'
-                )}
-              >
-                {item.title}
-              </Link>
-            ))}
-          </nav>
-          <div className="relative flex-1 md:grow-0">
-            {/* Search can be added back if needed */}
-          </div>
-           <Button variant="ghost" size="icon" asChild>
-                <Link href="/notifications">
-                  <Bell />
-                  <span className="sr-only">নোটিফিকেশন</span>
+                <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                    'text-sm font-medium transition-colors hover:text-primary',
+                    pathname.startsWith(item.href) ? 'text-primary' : 'text-muted-foreground'
+                    )}
+                >
+                    {item.title}
                 </Link>
-            </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
-                <Avatar className="h-9 w-9">
-                  <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/99/40/40"} alt="ব্যবহারকারীর ছবি" />
-                  <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div className="hidden md:flex flex-col items-start">
-                    <span className="text-sm font-medium text-foreground">{user.displayName ?? "আয়েশা খানম"}</span>
-                    <span className="text-xs text-muted-foreground">সুইং অপারেটর</span>
-                </div>
-              </Button>
+                ))}
+            </nav>
+          </div>
+          <div className="ml-auto flex items-center gap-4">
+            <Button variant="ghost" size="icon" asChild>
+                    <Link href="/notifications">
+                    <Bell />
+                    <span className="sr-only">নোটিফিকেশন</span>
+                    </Link>
+                </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
+                    <Avatar className="h-9 w-9">
+                    <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/99/40/40"} alt="ব্যবহারকারীর ছবি" />
+                    <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="hidden md:flex flex-col items-start">
+                        <span className="text-sm font-medium text-foreground">{user.displayName ?? "আয়েশা খানম"}</span>
+                        <span className="text-xs text-muted-foreground">সুইং অপারেটর</span>
+                    </div>
+                </Button>
 
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild><Link href="/profile">প্রোফাইল</Link></DropdownMenuItem>
-              <DropdownMenuItem asChild><Link href="/settings">সেটিংস</Link></DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>লগআউট</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild><Link href="/profile">প্রোফাইল</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/settings">সেটিংস</Link></DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>লগআউট</span>
+                </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
-        <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
         <BottomNav navItems={bottomNavItems} />
     </div>
   );
