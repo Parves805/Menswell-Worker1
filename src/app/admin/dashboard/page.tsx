@@ -20,17 +20,12 @@ import { ActivityFeed } from '@/components/admin/ActivityFeed';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 const formatCurrency = (amount: number) => {
-    const formatted = new Intl.NumberFormat('bn-BD', {
+    return new Intl.NumberFormat('bn-BD', {
         style: 'currency',
         currency: 'BDT',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
     }).format(amount);
-
-    if (formatted.endsWith('.০০')) {
-        return formatted.slice(0, -3);
-    }
-    return formatted;
 };
 
 export default function AdminDashboardPage() {

@@ -34,17 +34,12 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const formatCurrency = (amount: number) => {
-    const formatted = new Intl.NumberFormat('bn-BD', {
+    return new Intl.NumberFormat('bn-BD', {
         style: 'currency',
         currency: 'BDT',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
     }).format(amount);
-
-    if (formatted.endsWith('.০০')) {
-        return formatted.slice(0, -3);
-    }
-    return formatted;
 };
 
 function RequestsTable({

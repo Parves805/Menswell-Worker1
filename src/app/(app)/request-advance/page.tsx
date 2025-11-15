@@ -69,17 +69,12 @@ export default function RequestAdvancePage() {
   };
 
   const formatCurrency = (value: number) => {
-    const formatted = new Intl.NumberFormat('bn-BD', {
+    return new Intl.NumberFormat('bn-BD', {
         style: 'currency',
         currency: 'BDT',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
     }).format(value);
-
-    if (formatted.endsWith('.০০')) {
-        return formatted.slice(0, -3);
-    }
-    return formatted;
 };
 
   return (
