@@ -20,6 +20,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
+const USER_CREDENTIAL_KEY = 'garmentflow_admin_credential';
+
 export default function AdminLoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -30,13 +32,22 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rememberedCredential, setRememberedCredential] = useState<string | null>(null);
+
+  useEffect(() => {
+    const savedCredential = localStorage.getItem(USER_CREDENTIAL_KEY);
+    if (savedCredential) {
+      setRememberedCredential(savedCredential);
+      setEmail(savedCredential);
+    }
+  }, []);
   
   useEffect(() => {
     // If auth state is not loading and a user is logged in, redirect them.
     if (!isUserLoading && user) {
-        // We need to verify if the logged-in user is an admin.
-        // The layout or a dedicated admin root page will handle redirection
-        // based on claims after this initial login is successful.
+        if (user.email && user.email !== localStorage.getItem(USER_CREDENTIAL_KEY)) {
+            localStorage.setItem(USER_CREDENTIAL_KEY, user.email);
+        }
         router.replace('/admin/dashboard');
     }
   }, [user, isUserLoading, router]);
@@ -78,6 +89,13 @@ export default function AdminLoginPage() {
             setIsSubmitting(false);
         });
   };
+  
+  const handleForgetCredential = () => {
+    localStorage.removeItem(USER_CREDENTIAL_KEY);
+    setRememberedCredential(null);
+    setEmail('');
+    setPassword('');
+  }
 
   // While checking auth state or if user is already logged in, show loading.
   if (isUserLoading) {
@@ -99,7 +117,14 @@ export default function AdminLoginPage() {
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">ইমেইল</Label>
+              <div className="flex justify-between items-center">
+                  <Label htmlFor="email">ইমেইল</Label>
+                  {rememberedCredential && (
+                      <Button variant="link" size="sm" type="button" className="h-auto p-0 text-xs" onClick={handleForgetCredential}>
+                          ভুলে যান
+                      </Button>
+                  )}
+              </div>
               <Input
                 id="email"
                 type="email"
@@ -107,6 +132,8 @@ export default function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={!!rememberedCredential}
+                className={!!rememberedCredential ? 'bg-muted/50' : ''}
               />
             </div>
             <div className="grid gap-2">
