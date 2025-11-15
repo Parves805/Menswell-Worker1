@@ -58,8 +58,16 @@ export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }:
 
   const handleItemChange = (index: number, field: keyof SaleItem, value: string | number) => {
     const newItems = [...items];
-    const numericValue = typeof value === 'string' ? parseFloat(value) : value;
-    newItems[index] = { ...newItems[index], [field]: numericValue };
+    let processedValue: string | number;
+    if (field === 'quantity' || field === 'price') {
+      processedValue = value === '' ? 0 : parseFloat(value as string);
+      if (isNaN(processedValue)) {
+        processedValue = 0;
+      }
+    } else {
+      processedValue = value;
+    }
+    newItems[index] = { ...newItems[index], [field]: processedValue as never };
     setItems(newItems);
   };
 
@@ -79,6 +87,12 @@ export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }:
     setItems([{ description: '', quantity: 0, price: 0 }]);
     setAmountPaid(0);
   };
+
+  useEffect(() => {
+    if (!isOpen) {
+      resetForm();
+    }
+  }, [isOpen]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -114,7 +128,7 @@ export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }:
             title: 'সেল যোগ হয়েছে',
             description: `বিক্রির হিসাব সফলভাবে যোগ করা হয়েছে।`,
         });
-        resetForm();
+        
         onSaleAdded();
         onOpenChange(false);
     } catch (err) {
