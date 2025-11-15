@@ -83,17 +83,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   
    React.useEffect(() => {
     if (isUserLoading) {
-      return;
+      return; // Wait until user status is resolved
     }
     
-    // If no user is logged in, redirect to the main login page.
+    // If no user is logged in, they shouldn't be in the app section.
+    // Redirect them to the main login page.
     if (!user) {
       router.replace('/');
       return;
     }
 
     // If the user is the admin, they should not be in the app section.
-    // Redirect them to the admin dashboard.
+    // Redirect them to the admin dashboard. This is a critical check.
     if (user.email === 'mafuz@gmail.com') {
       router.replace('/admin/dashboard');
       return;
@@ -101,7 +102,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   }, [isUserLoading, user, router]);
 
-  // While user is loading, or if there's no user (before redirect), show a loading screen.
+  // While user is loading, or if there's no user (and redirecting), or if user is admin (and redirecting), show a loading screen.
   if (isUserLoading || !user || user.email === 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">

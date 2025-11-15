@@ -34,10 +34,10 @@ export default function AdminLoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-     if (user && user.email === ADMIN_EMAIL) {
+     if (!isUserLoading && user && user.email === ADMIN_EMAIL) {
         router.replace('/admin/dashboard');
      }
-  }, [user, router]);
+  }, [user, isUserLoading, router]);
 
 
   const handleLogin = (e: FormEvent) => {
@@ -55,19 +55,21 @@ export default function AdminLoginPage() {
     
     signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
+            // The AdminLayout's useEffect will handle the redirection.
+            // This component only needs to handle the login logic.
             if (userCredential.user.email !== ADMIN_EMAIL) {
-                auth.signOut();
+                auth.signOut(); // Sign out the non-admin user immediately.
                 toast({
                     variant: "destructive",
                     title: "প্রবেশাধিকার নেই",
                     description: "এই অ্যাকাউন্টটি অ্যাডমিন নয়।",
                 });
-                return;
+            } else {
+                 toast({
+                    title: 'লগ-ইন সফল হয়েছে',
+                    description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
+                });
             }
-            toast({
-                title: 'লগ-ইন সফল হয়েছে',
-                description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
-            });
         })
         .catch(error => {
              let description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";

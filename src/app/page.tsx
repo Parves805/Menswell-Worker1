@@ -33,10 +33,21 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (user) {
-        router.replace('/dashboard');
+    // Wait until the auth state is fully resolved.
+    if (isUserLoading) {
+      return;
     }
-  }, [user, router]);
+
+    if (user) {
+      // If a user is logged in, decide where to send them.
+      if (user.email === 'mafuz@gmail.com') {
+        router.replace('/admin/dashboard'); // Admin goes to admin dashboard.
+      } else {
+        router.replace('/dashboard'); // Regular user goes to user dashboard.
+      }
+    }
+    // If no user, stay on the login page.
+  }, [user, isUserLoading, router]);
 
 
   const handleLogin = async (e: FormEvent) => {
@@ -52,6 +63,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
+        // The useEffect hook will handle redirection upon successful login.
         await signInWithEmailAndPassword(auth, email, password);
         toast({
             title: 'লগইন সফল হয়েছে',
@@ -72,6 +84,7 @@ export default function LoginPage() {
     }
   };
 
+  // While loading or if a user is found (and redirection is happening), show a loading screen.
   if (isUserLoading || user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
@@ -80,6 +93,7 @@ export default function LoginPage() {
     );
   }
 
+  // If no user and not loading, show the login form.
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
       <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]"></div>
