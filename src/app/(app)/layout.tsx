@@ -66,7 +66,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
   
   const companyName = settings?.companyName || '';
-  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={32} height={32} /> : <GarmentFlowIcon className="size-8" />;
+  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName || 'Company Logo'} width={32} height={32} /> : null;
 
   React.useEffect(() => {
     if (settings?.themeColor) {
@@ -112,13 +112,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </SheetTrigger>
                 <SheetContent side="left" className="md:hidden">
                 <nav className="grid gap-6 text-lg font-medium">
-                    <Link
-                    href="#"
-                    className="flex items-center gap-2 text-lg font-semibold"
-                    >
-                    <div className="h-8 w-8 relative">{companyLogo}</div>
-                    <span className="sr-only">{companyName}</span>
-                    </Link>
+                    {(companyLogo || companyName) && (
+                        <Link
+                            href="/dashboard"
+                            className="flex items-center gap-2 text-lg font-semibold"
+                        >
+                            {companyLogo && <div className="h-8 w-8 relative">{companyLogo}</div>}
+                            <span className="sr-only">{companyName}</span>
+                        </Link>
+                    )}
                     {mainNavItems.map((item) => (
                         <Link
                             key={item.href}
@@ -137,10 +139,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </Sheet>
 
             <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
-                <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-                    <div className="h-8 w-8 relative">{companyLogo}</div>
-                    {companyName && <span className="text-primary">{companyName}</span>}
-                </Link>
+                {(companyLogo || companyName) && (
+                    <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+                        {companyLogo && <div className="h-8 w-8 relative">{companyLogo}</div>}
+                        {companyName && <span className="text-primary">{companyName}</span>}
+                    </Link>
+                )}
                 {mainNavItems.map((item) => (
                 <Link
                     key={item.href}
@@ -195,5 +199,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-    
