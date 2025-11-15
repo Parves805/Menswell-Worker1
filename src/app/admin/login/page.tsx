@@ -1,3 +1,4 @@
+
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
@@ -19,6 +20,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
+const ADMIN_EMAIL = 'mafuz@gmail.com';
+
 export default function AdminLoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -29,17 +32,6 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!isUserLoading && user) {
-        if (user.email === 'mafuz@gmail.com') {
-            router.replace('/admin/dashboard');
-        } else {
-            // If a non-admin user is logged in, send them to their own dashboard
-            router.replace('/dashboard');
-        }
-    }
-  }, [user, isUserLoading, router]);
 
 
   const handleLogin = (e: FormEvent) => {
@@ -57,7 +49,7 @@ export default function AdminLoginPage() {
     
     signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
-            if (userCredential.user.email !== 'mafuz@gmail.com') {
+            if (userCredential.user.email !== ADMIN_EMAIL) {
                 auth.signOut();
                 toast({
                     variant: "destructive",
@@ -70,7 +62,7 @@ export default function AdminLoginPage() {
                 title: 'লগ-ইন সফল হয়েছে',
                 description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
             });
-            // onAuthStateChanged will handle the redirect
+            // onAuthStateChanged in the layout will handle the redirect.
         })
         .catch(error => {
              let description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
@@ -88,7 +80,9 @@ export default function AdminLoginPage() {
         });
   };
   
-  if (isUserLoading || (user && user.email === 'mafuz@gmail.com')) {
+  // This check prevents the login page from flashing if the admin is already logged in.
+  // The layout will handle the redirect.
+  if (isUserLoading || (user && user.email === ADMIN_EMAIL)) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
