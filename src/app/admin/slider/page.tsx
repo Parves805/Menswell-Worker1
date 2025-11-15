@@ -35,7 +35,6 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
 
 function AddSliderDialog({
   isOpen,
@@ -44,39 +43,30 @@ function AddSliderDialog({
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
-  const [link, setLink] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const firestore = useFirestore();
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!title || !imageUrl || !firestore) {
-      toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে শিরোনাম এবং ছবির URL দিন।' });
+    if (!imageUrl || !firestore) {
+      toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে ছবির URL দিন।' });
       return;
     }
     setIsSubmitting(true);
     
     const newSlider = {
-      title,
-      description,
       imageUrl,
-      link,
       createdAt: serverTimestamp(),
     };
 
     addDocumentNonBlocking(collection(firestore, 'sliderImages'), newSlider)
       .then(docRef => {
         if (docRef) {
-            toast({ title: 'স্লাইড যোগ হয়েছে', description: `স্লাইড "${title}" সফলভাবে যোগ করা হয়েছে।` });
+            toast({ title: 'স্লাইড যোগ হয়েছে', description: `স্লাইড সফলভাবে যোগ করা হয়েছে।` });
             onOpenChange(false);
-            setTitle('');
-            setDescription('');
             setImageUrl('');
-            setLink('');
         }
       })
       .catch((error) => {
@@ -100,20 +90,8 @@ function AddSliderDialog({
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="title">শিরোনাম</Label>
-              <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="স্লাইডের শিরোনাম" required />
-            </div>
-             <div className="space-y-2">
-              <Label htmlFor="description">ছোট বর্ণনা</Label>
-              <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="স্লাইড সম্পর্কে সংক্ষিপ্ত বর্ণনা" />
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="imageUrl">ছবির URL</Label>
               <Input id="imageUrl" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://example.com/image.jpg" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="link">লিঙ্ক (ঐচ্ছিক)</Label>
-              <Input id="link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://example.com" />
             </div>
           </div>
           <DialogFooter>
@@ -173,31 +151,27 @@ export default function SliderPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[80px]">ছবি</TableHead>
-                  <TableHead>শিরোনাম</TableHead>
-                  <TableHead>বর্ণনা</TableHead>
+                  <TableHead className="w-2/3">ছবি</TableHead>
                   <TableHead className="text-right">কার্যকলাপ</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading && Array.from({length: 3}).map((_, i) => (
                     <TableRow key={i}>
-                        <TableCell><Skeleton className="h-12 w-20 rounded-md" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-48" /></TableCell>
+                        <TableCell><Skeleton className="h-24 w-full rounded-md" /></TableCell>
                         <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                     </TableRow>
                 ))}
                 {!isLoading && sliderImages?.map(slider => (
                     <TableRow key={slider.id}>
                         <TableCell>
-                            <Avatar className="h-12 w-20 rounded-md">
-                                <AvatarImage src={slider.imageUrl} alt={slider.title} className="object-cover" />
-                                <AvatarFallback className="rounded-md"><ImageIcon /></AvatarFallback>
-                            </Avatar>
+                            <div className="relative aspect-video w-full max-w-md">
+                                <AvatarImage src={slider.imageUrl} alt={slider.title || 'Slider Image'} className="object-cover rounded-md" />
+                                <AvatarFallback className="rounded-md h-full w-full flex items-center justify-center bg-muted">
+                                    <ImageIcon />
+                                </AvatarFallback>
+                            </div>
                         </TableCell>
-                        <TableCell className="font-medium">{slider.title}</TableCell>
-                        <TableCell className="text-muted-foreground">{slider.description}</TableCell>
                         <TableCell className="text-right">
                             <Button variant="ghost" size="icon" onClick={() => handleDeleteSlider(slider.id)}>
                                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -207,7 +181,7 @@ export default function SliderPage() {
                 ))}
                 {!isLoading && (!sliderImages || sliderImages.length === 0) && (
                      <TableRow>
-                        <TableCell colSpan={4} className="h-24 text-center">
+                        <TableCell colSpan={2} className="h-24 text-center">
                         কোনো স্লাইড পাওয়া যায়নি।
                         </TableCell>
                     </TableRow>
