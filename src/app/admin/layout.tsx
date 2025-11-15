@@ -16,19 +16,13 @@ import {
   CheckSquare,
   User,
   Image as ImageIcon,
+  PanelLeft,
 } from 'lucide-react';
 import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarTrigger,
-  SidebarInset,
-  useSidebar,
-} from '@/components/ui/sidebar';
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +38,7 @@ import type { NavItem } from '@/lib/types';
 import { useAuth, useUser } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 
 const mainNavItems: NavItem[] = [
@@ -65,8 +60,6 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
-  const { toast } = useToast();
-  const { setOpenMobile } = useSidebar();
 
   React.useEffect(() => {
     if (isUserLoading) {
@@ -74,8 +67,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     }
     if (!user && pathname !== '/admin/login') {
       router.replace('/admin/login');
-    } else if (user) {
-      localStorage.setItem('garmentflow_admin_credential', user.email!);
+    } else if (user && pathname === '/admin/login') {
+      router.replace('/admin/dashboard');
     }
   }, [user, isUserLoading, pathname, router]);
 
@@ -101,73 +94,92 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   }
   
   return (
-    <div className="admin-panel">
-        <Sidebar side="left" collapsible="icon">
-          <SidebarHeader>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="shrink-0" asChild>
-                <Link href="/admin/dashboard">
-                  <GarmentFlowIcon className="size-5" />
-                </Link>
-              </Button>
-              <h1 className="text-lg font-semibold tracking-tight">
-                অ্যাডমিন প্যানেল
-              </h1>
-            </div>
-          </SidebarHeader>
-          <SidebarContent>
-            <SidebarMenu>
-              {mainNavItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <Link href={item.href} className="w-full" onClick={() => setOpenMobile(false)}>
-                    <SidebarMenuButton
-                      tooltip={item.title}
-                      className="hover:bg-primary/10 data-[active=true]:bg-primary/15 data-[active=true]:text-primary"
-                      isActive={pathname.startsWith(item.href)}
-                      asChild
+    <div className="admin-panel flex min-h-screen w-full bg-muted/40">
+        <aside className="hidden h-screen flex-col border-r bg-background sm:flex sticky top-0">
+            <nav className="flex flex-col gap-4 p-4 sm:py-4">
+                 <Link
+                    href="/admin/dashboard"
+                    className="group flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-full md:text-base"
                     >
-                      <div className="flex items-center gap-2">
-                          {React.cloneElement(item.icon, { className: "text-muted-foreground data-[active=true]:text-primary"})}
-                          <span>{item.title}</span>
-                      </div>
-                    </SidebarMenuButton>
-                  </Link>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarContent>
-        </Sidebar>
-        <SidebarInset className="flex flex-col">
-          <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
-            <SidebarTrigger className="flex text-foreground hover:text-foreground md:hidden" />
-            <div className="relative flex-1">
-              {/* Search can be added here if needed */}
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
-                  <Avatar className="h-9 w-9">
-                    <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
-                    <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="hidden md:flex flex-col items-start">
-                      <span className="text-sm font-medium text-foreground">{user.displayName ?? "অ্যাডমিন"}</span>
-                      <span className="text-xs text-muted-foreground">সুপার অ্যাডমিন</span>
-                  </div>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>লগআউট</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </header>
-          <main className="flex-1 overflow-auto p-4 sm:p-6">{children}</main>
-        </SidebarInset>
+                    <GarmentFlowIcon className="h-4 w-4 transition-all group-hover:scale-110" />
+                    <span>গার্মেন্টফ্লো</span>
+                </Link>
+                {mainNavItems.map((item) => (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                            'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
+                            pathname.startsWith(item.href) && 'bg-muted text-primary'
+                        )}
+                        >
+                        {item.icon}
+                        {item.title}
+                    </Link>
+                ))}
+            </nav>
+        </aside>
+        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14 flex-1">
+             <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+                <Sheet>
+                    <SheetTrigger asChild>
+                    <Button size="icon" variant="outline" className="sm:hidden">
+                        <PanelLeft className="h-5 w-5" />
+                        <span className="sr-only">নেভিগেশন মেনু</span>
+                    </Button>
+                    </SheetTrigger>
+                    <SheetContent side="left" className="sm:max-w-xs">
+                        <nav className="grid gap-6 text-lg font-medium">
+                            <Link
+                                href="/admin/dashboard"
+                                className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
+                            >
+                                <GarmentFlowIcon className="h-5 w-5 transition-all group-hover:scale-110" />
+                                <span className="sr-only">গার্মেন্টফ্লো</span>
+                            </Link>
+                            {mainNavItems.map((item) => (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    className={cn(
+                                        'flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground',
+                                        pathname.startsWith(item.href) && 'text-foreground'
+                                    )}
+                                    >
+                                    {item.icon}
+                                    {item.title}
+                                </Link>
+                            ))}
+                        </nav>
+                    </SheetContent>
+                </Sheet>
+                
+                <div className="ml-auto flex items-center gap-2">
+                    <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                        variant="outline"
+                        size="icon"
+                        className="overflow-hidden rounded-full"
+                        >
+                        <Avatar className="h-9 w-9">
+                            <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
+                            <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
+                    </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+            </header>
+            <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+                {children}
+            </main>
+        </div>
     </div>
   );
 }
@@ -175,8 +187,6 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider defaultOpen={false}>
       <AdminLayoutContent>{children}</AdminLayoutContent>
-    </SidebarProvider>
   )
 }
