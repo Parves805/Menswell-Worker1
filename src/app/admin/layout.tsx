@@ -101,7 +101,7 @@ function AdminNav() {
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const router = useRouter();
   
   const handleLogout = React.useCallback(() => {
@@ -169,7 +169,30 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname();
 
-  // On initial load, don't render anything until auth state is known.
+  React.useEffect(() => {
+    if (isUserLoading) {
+      return; // Wait until the user state is loaded
+    }
+
+    const isLoginPage = pathname === '/admin/login';
+
+    // If there's no user and we are not on the login page, redirect to login
+    if (!user && !isLoginPage) {
+      router.replace('/admin/login');
+    }
+
+    // If a user is logged in, but they are not the admin, redirect to user dashboard
+    if (user && user.email !== 'mafuz@gmail.com') {
+      router.replace('/dashboard');
+    }
+    
+    // If a user is logged in as admin but is on the login page, redirect to dashboard
+    if (user && user.email === 'mafuz@gmail.com' && isLoginPage) {
+        router.replace('/admin/dashboard');
+    }
+  }, [user, isUserLoading, pathname, router]);
+
+
   if (isUserLoading) {
     return (
         <div className="flex min-h-screen items-center justify-center bg-muted">
@@ -177,28 +200,26 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
     );
   }
-
-  // If auth is loaded and there is no user, and we are not on the login page, redirect.
+  
   if (!user && pathname !== '/admin/login') {
-      router.replace('/admin/login');
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-muted">
-            <p>লগইন পৃষ্ঠায় নিয়ে যাওয়া হচ্ছে...</p>
-        </div>
-      );
+    // While redirecting, show a loading state
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted">
+          <p>লগইন পৃষ্ঠায় নিয়ে যাওয়া হচ্ছে...</p>
+      </div>
+    );
   }
   
-  // If a user is logged in, but is not the admin, redirect to user dashboard
   if (user && user.email !== 'mafuz@gmail.com') {
-      router.replace('/dashboard');
-      return (
+      // While redirecting non-admin, show a loading state
+       return (
          <div className="flex min-h-screen items-center justify-center">
             <p>ব্যবহারকারী ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...</p>
         </div>
       );
   }
-  
-  // If on login page, render only the children (the login form).
+
+  // If on login page (and not yet authenticated as admin), render only the login page.
   if (pathname === '/admin/login') {
       return (
           <div className="flex min-h-screen items-center justify-center bg-muted">
@@ -206,11 +227,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
       );
   }
-
+  
   // If user is authenticated as admin, render the full layout.
+  // We need to check for user existence here to avoid rendering the layout for a moment before redirecting.
+  if (user && user.email === 'mafuz@gmail.com') {
+    return (
+        <div className="admin-panel">
+          <AdminLayoutContent>{children}</AdminLayoutContent>
+        </div>
+    );
+  }
+  
+  // Default fallback (e.g., for login page when no user)
   return (
-      <div className="admin-panel">
-        <AdminLayoutContent>{children}</AdminLayoutContent>
-      </div>
-  )
+    <div className="flex min-h-screen items-center justify-center bg-muted">
+        {children}
+    </div>
+  );
 }
+
