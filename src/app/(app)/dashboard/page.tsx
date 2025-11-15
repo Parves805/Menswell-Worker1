@@ -145,7 +145,7 @@ export default function DashboardPage() {
               {isLoadingAllEntries || isLoadingAdvances ? <Skeleton className="h-9 w-36 mt-1 bg-white/20" /> : (
                 <p className={cn(
                     "text-3xl font-bold",
-                    netEarnings < 0 && "text-red-400"
+                    netEarnings < 0 && "text-destructive"
                 )}>
                     {formatCurrency(netEarnings)}
                 </p>
