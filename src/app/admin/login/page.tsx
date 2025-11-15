@@ -25,8 +25,8 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [email, setEmail] = useState('mafuz@gmail.com');
-  const [password, setPassword] = useState('password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -54,13 +54,7 @@ export default function AdminLoginPage() {
     
     setIsSubmitting(true);
     
-    // Always use the hardcoded credentials for admin login to prevent errors.
-    const adminEmail = 'mafuz@gmail.com';
-    const adminPassword = 'password';
-
-    // The non-blocking sign-in function is called.
-    // The useEffect hook will handle the redirect when the `user` object changes.
-    initiateEmailSignIn(auth, adminEmail, adminPassword);
+    initiateEmailSignIn(auth, email, password);
 
     toast({
         title: 'লগ-ইন করার চেষ্টা করা হচ্ছে...',
@@ -108,8 +102,6 @@ export default function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                readOnly
-                className="bg-muted"
               />
             </div>
             <div className="grid gap-2">
@@ -121,8 +113,6 @@ export default function AdminLoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  readOnly
-                  className="bg-muted"
                 />
                  <Button
                   type="button"
