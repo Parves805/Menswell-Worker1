@@ -121,7 +121,7 @@ export default function SettingsPage() {
                         <Input 
                             id="companyName" 
                             value={companyName}
-                            placeholder="e.g., গার্মেন্টফ্লো"
+                            placeholder="e.g., মেনসওয়েল"
                             onChange={(e) => setCompanyName(e.target.value)} 
                         />
                     </div>
