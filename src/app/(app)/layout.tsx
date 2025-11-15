@@ -85,6 +85,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (isUserLoading) {
       return;
     }
+    // This is the critical change. We only redirect if there's NO user.
+    // We no longer check for the admin email here, which was causing the conflict.
     if (!user) {
       router.replace('/');
     }
@@ -101,6 +103,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // This check is important to prevent a flash of the user dashboard for an admin user
   // before they are correctly handled by the admin layout or pages.
+  // We keep this check to ensure admin users don't see the user layout even for a moment.
   if (user.email === 'mafuz@gmail.com') {
       return (
         <div className="flex min-h-screen items-center justify-center">
