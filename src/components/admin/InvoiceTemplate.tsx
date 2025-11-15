@@ -27,7 +27,7 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ sale, customer
     const balanceDue = sale.totalAmount - sale.amountPaid;
 
     const companyLogo = settings?.adminLogoUrl || settings?.logoUrl;
-    const primaryColor = settings?.themeColor ? `hsl(${settings.themeColor.h}, ${settings.themeColor.s}%, ${settings_themeColor_l}%)` : '#16A34A';
+    const primaryColor = settings?.themeColor ? `hsl(${settings.themeColor.h}, ${settings.themeColor.s}%, ${settings.themeColor.l}%)` : '#16A34A';
 
 
   return (
