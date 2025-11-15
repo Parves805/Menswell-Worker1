@@ -15,9 +15,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { GarmentFlowIcon } from '@/components/icons';
-import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 export default function AdminLoginPage() {
   const auth = useAuth();
@@ -54,24 +55,28 @@ export default function AdminLoginPage() {
     
     setIsSubmitting(true);
     
-    initiateEmailSignIn(auth, email, password);
-
-    toast({
-        title: 'লগ-ইন করার চেষ্টা করা হচ্ছে...',
-        description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
-    });
-
-    // Handle cases where login might fail silently (e.g., wrong password)
-    setTimeout(() => {
-        if (!auth.currentUser) {
-            setIsSubmitting(false);
+    signInWithEmailAndPassword(auth, email, password)
+        .then(() => {
             toast({
+                title: 'লগ-ইন সফল হয়েছে',
+                description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
+            });
+            // onAuthStateChanged will handle the redirect
+        })
+        .catch(error => {
+            let description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+             if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।";
+            }
+             toast({
                 variant: "destructive",
                 title: "লগ-ইন ব্যর্থ হয়েছে",
-                description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।",
+                description: description,
             });
-        }
-    }, 5000); // 5-second timeout to check login status
+        })
+        .finally(() => {
+            setIsSubmitting(false);
+        });
   };
 
   // While checking auth state or if user is already logged in, show loading.
