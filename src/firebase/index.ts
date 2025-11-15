@@ -2,9 +2,17 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, initializeAuth, browserLocalPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+
+// Function to initialize Auth with persistence
+function initializeAuthWithPersistence(app: FirebaseApp) {
+  // Set persistence to browserLocalPersistence to keep users signed in.
+  return initializeAuth(app, {
+    persistence: browserLocalPersistence
+  });
+}
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -36,7 +44,7 @@ export function initializeFirebase() {
 export function getSdks(firebaseApp: FirebaseApp) {
   return {
     firebaseApp,
-    auth: getAuth(firebaseApp),
+    auth: initializeAuthWithPersistence(firebaseApp), // Use the new function
     firestore: getFirestore(firebaseApp),
     storage: getStorage(firebaseApp), // Add storage SDK
   };
