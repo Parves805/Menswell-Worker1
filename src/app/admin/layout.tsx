@@ -151,7 +151,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col p-0 bg-primary text-primary-foreground">
+            <SheetContent side="left" className="flex flex-col p-0">
                <AdminNav />
             </SheetContent>
           </Sheet>
