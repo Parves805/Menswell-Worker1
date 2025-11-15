@@ -1,4 +1,3 @@
-
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
@@ -32,8 +31,13 @@ export default function AdminLoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && user && user.email === 'mafuz@gmail.com') {
-      router.replace('/admin/dashboard');
+    if (!isUserLoading && user) {
+        if (user.email === 'mafuz@gmail.com') {
+            router.replace('/admin/dashboard');
+        } else {
+            // If a non-admin user is logged in, send them to their own dashboard
+            router.replace('/dashboard');
+        }
     }
   }, [user, isUserLoading, router]);
 
