@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Card,
   CardContent,
@@ -18,11 +18,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
-import type { Investment } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, useUser, useDoc } from '@/firebase';
+import { collection, query, orderBy, doc } from 'firebase/firestore';
+import type { Investment, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TrendingUp, PlusCircle } from 'lucide-react';
+import { TrendingUp, PlusCircle, Download } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -37,6 +37,8 @@ import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/DatePicker';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -134,8 +136,15 @@ function AddInvestmentDialog({ isOpen, onOpenChange, onInvestmentAdded }: { isOp
 
 export default function InvestmentsPage() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [key, setKey] = useState(0);
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  const companyName = settings?.companyName || '';
+  const companyAddress = settings?.companyAddress || '১২৩, প্রধান সড়ক, ঢাকা-১২১৬';
 
   const investmentsQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'investments'), orderBy('date', 'desc')) : null),
@@ -151,9 +160,80 @@ export default function InvestmentsPage() {
     return investments?.reduce((total, item) => total + item.amount, 0) || 0;
   }, [investments]);
 
+  const handleDownloadPdf = async () => {
+    const element = printRef.current;
+    if (!element) return;
+    
+    element.style.position = 'absolute';
+    element.style.left = '-9999px';
+    element.style.opacity = '1';
+    element.style.width = '800px';
+
+    const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false, 
+    });
+
+    element.style.position = 'absolute';
+    element.style.left = '0';
+    element.style.opacity = '0';
+    element.style.width = 'auto';
+
+    const data = canvas.toDataURL('image/png');
+
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = canvas.width;
+    const imgHeight = canvas.height;
+    const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+    const imgX = (pdfWidth - imgWidth * ratio) / 2;
+    const imgY = 10;
+
+    pdf.addImage(data, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+    pdf.save('বিনিয়োগ-ও-খরচের-হিসাব.pdf');
+  };
+
   return (
     <>
       <AddInvestmentDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} onInvestmentAdded={handleInvestmentAdded} />
+      
+      <div ref={printRef} className="p-4 bg-white absolute left-0 top-0 opacity-0 -z-50">
+            <div className='text-center mb-4'>
+                <h1 className='text-2xl font-bold'>{companyName}</h1>
+                <p className='text-sm'>{companyAddress}</p>
+                <h2 className='text-xl font-bold mt-2'>বিনিয়োগ এবং খরচের বিস্তারিত হিসাব</h2>
+                <p className='text-sm'>রিপোর্টের তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
+            </div>
+            
+            <Table>
+                <TableHeader>
+                    <TableRow className='bg-primary text-primary-foreground'>
+                        <TableHead className='text-primary-foreground'>তারিখ</TableHead>
+                        <TableHead className='text-primary-foreground'>বিবরণ</TableHead>
+                        <TableHead className='text-primary-foreground'>ক্যাটাগরি</TableHead>
+                        <TableHead className="text-right text-primary-foreground">পরিমাণ</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {investments?.map(item => (
+                        <TableRow key={item.id}>
+                            <TableCell>{new Date(item.date).toLocaleDateString('bn-BD')}</TableCell>
+                            <TableCell>{item.description}</TableCell>
+                            <TableCell>{item.category}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.amount)}</TableCell>
+                        </TableRow>
+                    ))}
+                    <TableRow className='font-bold bg-muted'>
+                        <TableCell colSpan={3}>সর্বমোট</TableCell>
+                        <TableCell className="text-right text-primary">{formatCurrency(totalInvestments)}</TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+       </div>
+
       <div className='space-y-6'>
         <Card>
           <CardHeader className="flex-row justify-between items-center">
@@ -166,10 +246,16 @@ export default function InvestmentsPage() {
                       আপনার সকল ব্যবসায়িক বিনিয়োগ এবং খরচের হিসাব দেখুন।
                   </CardDescription>
               </div>
-              <Button onClick={() => setIsDialogOpen(true)}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  নতুন এন্ট্রি যোগ করুন
-              </Button>
+              <div className="flex gap-2">
+                <Button onClick={() => setIsDialogOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    নতুন এন্ট্রি
+                </Button>
+                 <Button onClick={handleDownloadPdf} variant="outline">
+                    <Download className="mr-2 h-4 w-4" />
+                    ডাউনলোড করুন
+                </Button>
+              </div>
           </CardHeader>
            <CardContent>
                 <Card className="mb-6">
