@@ -20,8 +20,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
-const USER_CREDENTIAL_KEY = 'garmentflow_admin_credential';
-
 export default function AdminLoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -32,22 +30,10 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [rememberedCredential, setRememberedCredential] = useState<string | null>(null);
 
   useEffect(() => {
-    const savedCredential = localStorage.getItem(USER_CREDENTIAL_KEY);
-    if (savedCredential) {
-      setRememberedCredential(savedCredential);
-      setEmail(savedCredential);
-    }
-  }, []);
-  
-  useEffect(() => {
-    if (!isUserLoading && user) {
-        if (user.email) {
-            localStorage.setItem(USER_CREDENTIAL_KEY, user.email);
-        }
-        router.replace('/admin/dashboard');
+    if (!isUserLoading && user && user.email === 'admin@garmentflow.com') {
+      router.replace('/admin/dashboard');
     }
   }, [user, isUserLoading, router]);
 
@@ -67,8 +53,14 @@ export default function AdminLoginPage() {
     
     signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
-            if (userCredential.user.email) {
-                localStorage.setItem(USER_CREDENTIAL_KEY, userCredential.user.email);
+            if (userCredential.user.email !== 'admin@garmentflow.com') {
+                auth.signOut();
+                toast({
+                    variant: "destructive",
+                    title: "প্রবেশাধিকার নেই",
+                    description: "এই অ্যাকাউন্টটি অ্যাডমিন নয়।",
+                });
+                return;
             }
             toast({
                 title: 'লগ-ইন সফল হয়েছে',
@@ -77,7 +69,7 @@ export default function AdminLoginPage() {
             // onAuthStateChanged will handle the redirect
         })
         .catch(error => {
-            let description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+             let description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
              if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
                 description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।";
             }
@@ -92,15 +84,7 @@ export default function AdminLoginPage() {
         });
   };
   
-  const handleForgetCredential = () => {
-    localStorage.removeItem(USER_CREDENTIAL_KEY);
-    setRememberedCredential(null);
-    setEmail('');
-    setPassword('');
-  }
-
-  // While checking auth state or if user is already logged in, show loading.
-  if (isUserLoading || user) {
+  if (isUserLoading || (user && user.email === 'admin@garmentflow.com')) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -119,14 +103,7 @@ export default function AdminLoginPage() {
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
             <div className="grid gap-2">
-              <div className="flex justify-between items-center">
-                  <Label htmlFor="email">ইমেইল</Label>
-                  {rememberedCredential && (
-                      <Button variant="link" size="sm" type="button" className="h-auto p-0 text-xs" onClick={handleForgetCredential}>
-                          ভুলে যান
-                      </Button>
-                  )}
-              </div>
+              <Label htmlFor="email">ইমেইল</Label>
               <Input
                 id="email"
                 type="email"
@@ -134,8 +111,6 @@ export default function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={!!rememberedCredential}
-                className={!!rememberedCredential ? 'bg-muted/50' : ''}
               />
             </div>
             <div className="grid gap-2">

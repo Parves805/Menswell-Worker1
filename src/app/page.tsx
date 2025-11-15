@@ -21,8 +21,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
-const USER_CREDENTIAL_KEY = 'garmentflow_user_credential';
-
 export default function LoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -33,25 +31,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [rememberedCredential, setRememberedCredential] = useState<string | null>(null);
-
-  useEffect(() => {
-    const savedCredential = localStorage.getItem(USER_CREDENTIAL_KEY);
-    if (savedCredential) {
-      setRememberedCredential(savedCredential);
-      setEmail(savedCredential);
-    }
-  }, []);
 
   useEffect(() => {
     if (!isUserLoading && user) {
-        // Save credential on successful login
-        const savedCredential = localStorage.getItem(USER_CREDENTIAL_KEY);
-        const userIdentifier = user.email;
-        if (userIdentifier && userIdentifier !== savedCredential) {
-            localStorage.setItem(USER_CREDENTIAL_KEY, userIdentifier);
+        if(user.email === 'admin@garmentflow.com') {
+            router.replace('/admin/dashboard');
+        } else {
+            router.replace('/dashboard');
         }
-      router.replace('/dashboard');
     }
   }, [user, isUserLoading, router]);
 
@@ -89,14 +76,6 @@ export default function LoginPage() {
         setIsSubmitting(false);
     }
   };
-  
-  const handleForgetCredential = () => {
-    localStorage.removeItem(USER_CREDENTIAL_KEY);
-    setRememberedCredential(null);
-    setEmail('');
-    setPassword('');
-  }
-
 
   if (isUserLoading || user) {
     return (
@@ -118,14 +97,7 @@ export default function LoginPage() {
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
             <div className="grid gap-2">
-              <div className="flex justify-between items-center">
-                 <Label htmlFor="email">ইমেইল</Label>
-                 {rememberedCredential && (
-                    <Button variant="link" size="sm" type="button" className="h-auto p-0 text-xs" onClick={handleForgetCredential}>
-                      পরিবর্তন করুন
-                    </Button>
-                 )}
-              </div>
+              <Label htmlFor="email">ইমেইল</Label>
               <Input
                 id="email"
                 type="email"
@@ -133,8 +105,6 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={!!rememberedCredential}
-                className={!!rememberedCredential ? 'bg-muted/50' : ''}
               />
             </div>
              <div className="grid gap-2">
