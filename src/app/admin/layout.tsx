@@ -169,81 +169,71 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const pathname = usePathname();
 
+  const isLoginPage = pathname === '/admin/login';
+
+  // This effect handles all redirection logic for the admin area.
   React.useEffect(() => {
+    // Wait until Firebase has confirmed the authentication state.
     if (isUserLoading) {
-      return; // Wait until the user state is loaded
+      return;
     }
 
-    const isLoginPage = pathname === '/admin/login';
-
-    // If there's no user and we are not on the login page, redirect to login
-    if (!user && !isLoginPage) {
-      router.replace('/admin/login');
+    if (user) {
+      // A user is logged in.
+      if (user.email === 'mafuz@gmail.com') {
+        // User is the admin.
+        // If they are on the login page, redirect them to the admin dashboard.
+        if (isLoginPage) {
+          router.replace('/admin/dashboard');
+        }
+        // Otherwise, they are an admin on an admin page, so do nothing.
+      } else {
+        // User is logged in but is NOT the admin.
+        // They should not be in the /admin area at all. Redirect them to the user dashboard.
+        router.replace('/dashboard');
+      }
+    } else {
+      // No user is logged in.
+      // If they are not already on the login page, redirect them there.
+      if (!isLoginPage) {
+        router.replace('/admin/login');
+      }
     }
+  }, [user, isUserLoading, pathname, router, isLoginPage]);
 
-    // If a user is logged in, but they are not the admin, redirect to user dashboard
-    if (user && user.email !== 'mafuz@gmail.com') {
-      router.replace('/dashboard');
-    }
-    
-    // If a user is logged in as admin but is on the login page, redirect to dashboard
-    if (user && user.email === 'mafuz@gmail.com' && isLoginPage) {
-        router.replace('/admin/dashboard');
-    }
-  }, [user, isUserLoading, pathname, router]);
-
-
+  // Determine what to render based on auth state and current path.
   if (isUserLoading) {
     return (
-        <div className="flex min-h-screen items-center justify-center bg-muted">
-            <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-muted">
+        <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
+      </div>
     );
   }
-  
-  if (!user && pathname !== '/admin/login') {
-    // While redirecting, show a loading state
+
+  if (isLoginPage) {
+    // If on login page, render children (the login page itself).
+    // This allows unauthenticated users to see the login form.
+    // If an admin is already logged in, the useEffect will redirect them away.
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
-          <p>লগইন পৃষ্ঠায় নিয়ে যাওয়া হচ্ছে...</p>
+        {children}
       </div>
     );
   }
   
-  if (user && user.email !== 'mafuz@gmail.com') {
-      // While redirecting non-admin, show a loading state
-       return (
-         <div className="flex min-h-screen items-center justify-center">
-            <p>ব্যবহারকারী ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...</p>
-        </div>
-      );
-  }
-
-  // If on login page (and not yet authenticated as admin), render only the login page.
-  if (pathname === '/admin/login') {
-      return (
-          <div className="flex min-h-screen items-center justify-center bg-muted">
-              {children}
-          </div>
-      );
-  }
-  
-  // If user is authenticated as admin, render the full layout.
-  // We need to check for user existence here to avoid rendering the layout for a moment before redirecting.
   if (user && user.email === 'mafuz@gmail.com') {
+    // If the user is the admin and is not on the login page, render the full admin layout.
     return (
         <div className="admin-panel">
           <AdminLayoutContent>{children}</AdminLayoutContent>
         </div>
     );
   }
-  
-  // Default fallback (e.g., for login page when no user)
+
+  // Fallback loading state while redirection is in progress for non-admin/logged-out users.
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
-        {children}
+      <p>লোড হচ্ছে...</p>
     </div>
   );
 }
-
-    
