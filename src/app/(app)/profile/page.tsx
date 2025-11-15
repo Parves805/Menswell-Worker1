@@ -89,7 +89,7 @@ export default function ProfilePage() {
     }
   }
   
-  const currentUserPhoto = photoUrl || 'https://picsum.photos/seed/99/200/200';
+  const currentUserPhoto = photoUrl || '';
 
   return (
     <div className="space-y-6">
@@ -121,7 +121,7 @@ export default function ProfilePage() {
               ) : (
                 <>
                   <h2 className="text-2xl font-bold">{workerData?.name ?? ''}</h2>
-                  <p className="text-muted-foreground">{workerData?.designation ?? 'সুইং অপারেটর'}</p>
+                  <p className="text-muted-foreground">{workerData?.designation ?? ''}</p>
                 </>
               )}
             </div>
@@ -140,7 +140,7 @@ export default function ProfilePage() {
                 <Input
                   id="email"
                   type="email"
-                  defaultValue={user.email ?? 'worker@example.com'}
+                  defaultValue={user.email ?? ''}
                   disabled
                 />
               </div>
@@ -150,7 +150,7 @@ export default function ProfilePage() {
               </div>
                <div className="space-y-2">
                 <Label htmlFor="department">বিভাগ</Label>
-                <Input id="department" defaultValue={workerData?.department ?? "সুইং"} disabled />
+                <Input id="department" defaultValue={workerData?.department ?? ""} disabled />
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="photoUrl">প্রোফাইল ছবির URL</Label>

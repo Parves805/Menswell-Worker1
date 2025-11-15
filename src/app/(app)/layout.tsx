@@ -189,12 +189,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
                     <Avatar className="h-9 w-9">
-                    <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/99/40/40"} alt="ব্যবহারকারীর ছবি" />
+                    <AvatarImage src={user.photoURL ?? ''} alt="ব্যবহারকারীর ছবি" />
                     <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="hidden md:flex flex-col items-start">
-                        <span className="text-sm font-medium text-foreground">{user.displayName ?? "আয়েশা খানম"}</span>
-                        <span className="text-xs text-muted-foreground">সুইং অপারেটর</span>
+                        <span className="text-sm font-medium text-foreground">{user.displayName}</span>
+                         {user.email && <span className="text-xs text-muted-foreground">{user.email}</span>}
                     </div>
                 </Button>
 

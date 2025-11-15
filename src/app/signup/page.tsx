@@ -72,10 +72,10 @@ export default function SignUpPage() {
         contact: phone,
         email: email,
         joinDate: new Date().toISOString(),
-        designation: 'Worker',
-        department: 'N/A',
+        designation: '',
+        department: '',
         basicSalary: 0,
-        photo: `https://picsum.photos/seed/${newUser.uid}/200/200`
+        photo: ''
       };
       
       // Use non-blocking write with improved error handling
