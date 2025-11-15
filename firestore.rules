@@ -48,7 +48,7 @@ service cloud.firestore {
      * @description Checks if the user is an admin by verifying their email.
      */
     function isAdmin() {
-      return isSignedIn() && request.auth.token.email == 'admin@garmentflow.com';
+      return isSignedIn() && request.auth.token.email == 'mafuz@gmail.com';
     }
 
     /**
