@@ -170,38 +170,36 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
 
   const isLoginPage = pathname === '/admin/login';
+  const isAdminUser = user?.email === 'mafuz@gmail.com';
 
-  // This effect handles all redirection logic for the admin area.
   React.useEffect(() => {
-    // Wait until Firebase has confirmed the authentication state.
     if (isUserLoading) {
-      return;
+      return; 
     }
 
-    if (user) {
-      // A user is logged in.
-      if (user.email === 'mafuz@gmail.com') {
-        // User is the admin.
-        // If they are on the login page, redirect them to the admin dashboard.
-        if (isLoginPage) {
-          router.replace('/admin/dashboard');
-        }
-        // Otherwise, they are an admin on an admin page, so do nothing.
-      } else {
-        // User is logged in but is NOT the admin.
-        // They should not be in the /admin area at all. Redirect them to the user dashboard.
-        router.replace('/dashboard');
-      }
-    } else {
+    if (!user) {
       // No user is logged in.
-      // If they are not already on the login page, redirect them there.
+      // If they are not on the login page, redirect them there.
       if (!isLoginPage) {
         router.replace('/admin/login');
       }
+    } else {
+      // A user is logged in.
+      if (isAdminUser) {
+        // The user is the admin.
+        // If they are somehow on the login page, redirect them to the dashboard.
+        if (isLoginPage) {
+          router.replace('/admin/dashboard');
+        }
+      } else {
+        // The user is NOT the admin.
+        // They should not be in the /admin area. Redirect to the user dashboard.
+        router.replace('/dashboard');
+      }
     }
-  }, [user, isUserLoading, pathname, router, isLoginPage]);
+  }, [user, isUserLoading, isAdminUser, isLoginPage, router]);
 
-  // Determine what to render based on auth state and current path.
+
   if (isUserLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
@@ -209,19 +207,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
     );
   }
-
-  if (isLoginPage) {
-    // If on login page, render children (the login page itself).
-    // This allows unauthenticated users to see the login form.
-    // If an admin is already logged in, the useEffect will redirect them away.
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-muted">
-        {children}
-      </div>
-    );
-  }
   
-  if (user && user.email === 'mafuz@gmail.com') {
+  if (isLoginPage && !isAdminUser) {
+    // If on the login page and not an admin (or not logged in), render the login page itself.
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-muted">
+          {children}
+        </div>
+      );
+  }
+
+  if (isAdminUser) {
     // If the user is the admin and is not on the login page, render the full admin layout.
     return (
         <div className="admin-panel">
@@ -230,7 +226,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  // Fallback loading state while redirection is in progress for non-admin/logged-out users.
+  // This is a fallback state, primarily for the brief moment during redirection.
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
       <p>লোড হচ্ছে...</p>
