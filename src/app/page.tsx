@@ -15,10 +15,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { GarmentFlowIcon } from '@/components/icons';
-import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { FormEvent, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const USER_CREDENTIAL_KEY = 'garmentflow_user_credential';
 
@@ -67,24 +68,27 @@ export default function LoginPage() {
     }
     setIsSubmitting(true);
 
-    initiateEmailSignIn(auth, email, password);
-
-    toast({
-        title: 'লগইন করার চেষ্টা করা হচ্ছে...',
-        description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
-    });
-
-    // Check for login failure after a delay
-    setTimeout(() => {
-        if (!auth.currentUser) {
-            setIsSubmitting(false);
-             toast({
-                variant: "destructive",
-                title: "লগইন ব্যর্থ হয়েছে",
-                description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
-            });
+    try {
+        await signInWithEmailAndPassword(auth, email, password);
+        toast({
+            title: 'লগইন সফল হয়েছে',
+            description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
+        });
+        // onAuthStateChanged will handle the redirect
+    } catch (error: any) {
+        console.error("Login Error:", error.code);
+        let description = "একটি অজানা ত্রুটি ঘটেছে।";
+        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
+            description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
         }
-    }, 5000); // 5 seconds timeout
+        toast({
+            variant: "destructive",
+            title: "লগইন ব্যর্থ হয়েছে",
+            description: description,
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   const handleForgetCredential = () => {
