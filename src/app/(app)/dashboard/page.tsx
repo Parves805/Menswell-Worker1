@@ -46,10 +46,11 @@ export default function DashboardPage() {
   }, [firestore, user]);
   const { data: workerData, isLoading: isLoadingWorker } = useDoc<Worker>(workerDocRef);
 
-  const today = React.useMemo(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d;
+  const firstDayOfMonth = React.useMemo(() => {
+    const date = new Date();
+    date.setDate(1);
+    date.setHours(0, 0, 0, 0);
+    return date;
   }, []);
 
   const allEntriesQuery = useMemoFirebase(() => {
@@ -62,14 +63,12 @@ export default function DashboardPage() {
   const advancePaymentsQuery = useMemoFirebase(() => {
       if(!user || !firestore) return null;
       return query(
-          collection(firestore, 'workers', user.uid, 'advancePayments'),
-          where('deducted', '==', false)
+          collection(firestore, 'workers', user.uid, 'advancePayments')
       );
   }, [user, firestore]);
 
   const expensesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    // Fetch all expenses, not just for the current month
     return query(
         collection(firestore, 'expenses')
     );
@@ -81,29 +80,35 @@ export default function DashboardPage() {
   }, [firestore]);
   
   const { data: allEntries, isLoading: isLoadingAllEntries } = useCollection<ProductionEntry>(allEntriesQuery);
-  const { data: unpaidAdvances, isLoading: isLoadingAdvances } = useCollection<AdvancePayment>(advancePaymentsQuery);
+  const { data: allAdvances, isLoading: isLoadingAdvances } = useCollection<AdvancePayment>(advancePaymentsQuery);
   const { data: allExpenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
   const { data: sliderImages, isLoading: isLoadingSlider } = useCollection<SliderImage>(sliderImagesQuery);
 
-  const totalProduction = React.useMemo(() => {
-    if (!allEntries) return 0;
-    return allEntries.reduce((sum, entry) => sum + (entry.pieceCount || 0), 0);
-  }, [allEntries]);
-  
   const totalEarnings = React.useMemo(() => {
     if (!allEntries) return 0;
     return allEntries.reduce((sum, entry) => sum + (entry.total || 0), 0);
   }, [allEntries]);
   
-  const advanceBalance = React.useMemo(() => {
-      if (!unpaidAdvances) return 0;
-      return unpaidAdvances.reduce((sum, payment) => sum + payment.amount, 0);
-  }, [unpaidAdvances]);
-
-  const totalExpenses = React.useMemo(() => {
-    if(!allExpenses) return 0;
-    return allExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-  }, [allExpenses]);
+  const monthlyProduction = React.useMemo(() => {
+    if (!allEntries) return 0;
+    return allEntries
+      .filter(entry => new Date(entry.date) >= firstDayOfMonth)
+      .reduce((sum, entry) => sum + (entry.pieceCount || 0), 0);
+  }, [allEntries, firstDayOfMonth]);
+  
+  const monthlyExpenses = React.useMemo(() => {
+    if (!allExpenses) return 0;
+    return allExpenses
+        .filter(expense => new Date(expense.date) >= firstDayOfMonth)
+        .reduce((sum, expense) => sum + expense.amount, 0);
+  }, [allExpenses, firstDayOfMonth]);
+  
+  const monthlyAdvance = React.useMemo(() => {
+    if (!allAdvances) return 0;
+    return allAdvances
+        .filter(advance => new Date(advance.date) >= firstDayOfMonth)
+        .reduce((sum, advance) => sum + advance.amount, 0);
+  }, [allAdvances, firstDayOfMonth]);
 
 
   return (
@@ -183,46 +188,46 @@ export default function DashboardPage() {
         <Link href="/all-entries" className="transform transition-transform duration-200 hover:scale-105 group">
           <Card className="transition-colors group-hover:border-primary">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">মোট সেলাই</CardTitle>
+              <CardTitle className="text-sm font-medium">চলতি মাসের সেলাই</CardTitle>
               <Scissors className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               {isLoadingAllEntries ? <Skeleton className="h-7 w-20" /> : (
-                  <div className="text-2xl font-bold">{totalProduction.toLocaleString('bn-BD')} পিস</div>
+                  <div className="text-2xl font-bold">{monthlyProduction.toLocaleString('bn-BD')} পিস</div>
               )}
-               <p className="text-xs text-muted-foreground">এখন পর্যন্ত মোট কাজ</p>
+               <p className="text-xs text-muted-foreground">এই মাসে মোট কাজ</p>
             </CardContent>
           </Card>
         </Link>
         <Link href="/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
           <Card className="transition-colors group-hover:border-primary">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">সর্বমোট খরচ</CardTitle>
+              <CardTitle className="text-sm font-medium">চলতি মাসের খরচ</CardTitle>
               <Wallet2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
                {isLoadingExpenses ? <Skeleton className="h-7 w-28" /> : (
                 <div className="text-2xl font-bold">
-                  {formatCurrency(totalExpenses)}
+                  {formatCurrency(monthlyExpenses)}
                 </div>
                )}
-              <p className="text-xs text-muted-foreground">এখন পর্যন্ত মোট খরচ</p>
+              <p className="text-xs text-muted-foreground">এই মাসে মোট খরচ</p>
             </CardContent>
           </Card>
         </Link>
         <Link href="/advances" className="transform transition-transform duration-200 hover:scale-105 group">
           <Card className="transition-colors group-hover:border-primary">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">বকেয়া অগ্রিম</CardTitle>
+              <CardTitle className="text-sm font-medium">চলতি মাসের অগ্রিম</CardTitle>
               <TakaIcon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
                {isLoadingAdvances ? <Skeleton className="h-7 w-28" /> : (
                   <div className="text-2xl font-bold text-destructive">
-                  {formatCurrency(advanceBalance)}
+                  {formatCurrency(monthlyAdvance)}
                   </div>
                )}
-              <p className="text-xs text-muted-foreground">পরবর্তী বেতন থেকে কর্তনযোগ্য</p>
+              <p className="text-xs text-muted-foreground">এই মাসে মোট অগ্রিম</p>
             </CardContent>
           </Card>
         </Link>
