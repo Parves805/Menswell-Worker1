@@ -118,7 +118,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   
   return (
     <SidebarProvider>
-    <Sidebar collapsible="none" className="hidden lg:flex">
+    <Sidebar collapsible="icon" className="hidden lg:flex">
         <SidebarHeader>
              {(companyLogo || companyName) && (
                  <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
