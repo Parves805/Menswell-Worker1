@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && user && user.email === 'admin@garmentflow.com') {
+    if (!isUserLoading && user && user.email === 'mafuz@gmail.com') {
       router.replace('/admin/dashboard');
     }
   }, [user, isUserLoading, router]);
@@ -53,7 +53,7 @@ export default function AdminLoginPage() {
     
     signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
-            if (userCredential.user.email !== 'admin@garmentflow.com') {
+            if (userCredential.user.email !== 'mafuz@gmail.com') {
                 auth.signOut();
                 toast({
                     variant: "destructive",
@@ -84,7 +84,7 @@ export default function AdminLoginPage() {
         });
   };
   
-  if (isUserLoading || (user && user.email === 'admin@garmentflow.com')) {
+  if (isUserLoading || (user && user.email === 'mafuz@gmail.com')) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>

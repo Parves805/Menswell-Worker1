@@ -33,7 +33,7 @@ import type { NavItem, AppSettings } from '@/lib/types';
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { doc } from 'firebase/firestore';
 
@@ -54,7 +54,7 @@ const mainNavItems: NavItem[] = [
 ];
 
 // Hardcoded admin email for role checking
-const ADMIN_EMAIL = 'admin@garmentflow.com';
+const ADMIN_EMAIL = 'mafuz@gmail.com';
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
@@ -97,7 +97,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     } else if (user && user.email !== ADMIN_EMAIL) {
         router.replace('/dashboard');
     }
-  }, [user, isUserLoading, pathname, router, handleLogout]);
+  }, [user, isUserLoading, pathname, router]);
 
 
   // The login page manages its own state and doesn't need the full layout.
