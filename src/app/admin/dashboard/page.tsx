@@ -113,7 +113,7 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
       
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5 sm:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">মোট কর্মী</CardTitle>
@@ -172,9 +172,11 @@ export default function AdminDashboardPage() {
          </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <ProductionChart data={productionData} />
-        <ActivityFeed />
+        <div className="lg:col-span-1">
+          <ActivityFeed />
+        </div>
       </div>
     </div>
   );

@@ -94,7 +94,7 @@ export default function AdminNotificationsPage() {
     }
 
     return (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -138,7 +138,7 @@ export default function AdminNotificationsPage() {
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="target">কাকে পাঠাবেন?</Label>
                                 <Select value={target} onValueChange={setTarget}>
