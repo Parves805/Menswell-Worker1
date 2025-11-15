@@ -59,9 +59,9 @@ export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }:
   const handleItemChange = (index: number, field: keyof SaleItem, value: string | number) => {
     const newItems = [...items];
     let processedValue: string | number;
-    if (field === 'quantity' || field === 'price') {
+     if (field === 'quantity' || field === 'price') {
       processedValue = value === '' ? 0 : parseFloat(value as string);
-      if (isNaN(processedValue)) {
+       if (isNaN(processedValue)) {
         processedValue = 0;
       }
     } else {
