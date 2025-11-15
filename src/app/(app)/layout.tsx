@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -98,7 +99,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   // Render the full layout only when we are sure a user is logged in.
   return (
     <>
-      <Sidebar side="left" collapsible="icon" className="data-[mobile=true]:bg-background data-[mobile=true]:text-foreground bg-primary text-primary-foreground">
+      <Sidebar side="left" collapsible="icon" className="data-[mobile=true]:bg-background data-[mobile=true]:text-foreground bg-primary text-primary-foreground md:hidden">
         <SidebarHeader>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" className="shrink-0" asChild>
