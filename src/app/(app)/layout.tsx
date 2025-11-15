@@ -90,7 +90,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   // If the user is not logged in after the loading state, redirect them to the login page.
-  // This is a failsafe. The primary redirection should happen in the page components.
   if (!user) {
     router.replace('/');
     return (
