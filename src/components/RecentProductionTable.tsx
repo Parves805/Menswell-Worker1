@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   Card,
   CardContent,
@@ -172,6 +173,20 @@ export function RecentProductionTable() {
           </DialogHeader>
           {selectedEntry && (
             <div className="space-y-3 pt-4 font-sans">
+                {selectedEntry.categoryImageUrl && (
+                  <div className="flex justify-center pb-4">
+                      <div className="relative h-32 w-32 rounded-lg border-2 border-primary/20 shadow-md overflow-hidden">
+                          <Image 
+                              src={selectedEntry.categoryImageUrl} 
+                              alt={selectedEntry.categoryName} 
+                              fill
+                              className="object-cover"
+                              unoptimized
+                          />
+                           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                      </div>
+                  </div>
+                )}
                 <div className="flex justify-between items-center border-b pb-2">
                     <span className="text-sm text-muted-foreground">তারিখ</span>
                     <span className="font-medium text-sm">{new Date(selectedEntry.date).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
