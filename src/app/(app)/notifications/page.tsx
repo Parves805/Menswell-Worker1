@@ -40,6 +40,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     if (notifications) {
+      // The data is already sorted by the query
       setSortedNotifications(notifications);
     }
   }, [notifications]);
