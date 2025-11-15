@@ -205,6 +205,9 @@ export type Sale = {
     }[];
     totalAmount: number;
     amountPaid: number;
+    discount?: number;
+    taxRate?: number;
+    shipping?: number;
 }
 
 export type Payment = {
@@ -214,3 +217,5 @@ export type Payment = {
     amount: number;
     notes?: string;
 }
+
+    
