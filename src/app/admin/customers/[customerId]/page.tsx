@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Card,
   CardContent,
@@ -20,11 +20,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
-import type { Customer, Sale } from '@/lib/types';
+import type { Customer, Sale, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, User, Phone, MapPin, Receipt, PlusCircle } from 'lucide-react';
+import { ArrowLeft, User, Phone, MapPin, Receipt, PlusCircle, Printer } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { AddSaleDialog } from '@/components/admin/AddSaleDialog';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import { InvoiceTemplate } from '@/components/admin/InvoiceTemplate';
+
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -41,6 +45,8 @@ export default function CustomerDetailPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const [isSaleDialogOpen, setIsSaleDialogOpen] = useState(false);
+  const [selectedSaleForInvoice, setSelectedSaleForInvoice] = useState<Sale | null>(null);
+  const invoiceRef = useRef<HTMLDivElement>(null);
   
   const customerDocRef = useMemoFirebase(
     () => (firestore && customerId ? doc(firestore, 'customers', customerId) : null),
@@ -54,9 +60,44 @@ export default function CustomerDetailPage() {
   );
   const { data: sales, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
   
+  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  
   const handleSaleAdded = () => {
     // The useDoc and useCollection hooks will automatically update the data
   };
+
+  const handleDownloadInvoice = async (sale: Sale) => {
+    setSelectedSaleForInvoice(sale);
+    
+    // We need to wait for the state to update and the invoice component to render
+    setTimeout(async () => {
+        const element = invoiceRef.current;
+        if (!element) {
+            console.error("Invoice element not found");
+            return;
+        }
+
+        const canvas = await html2canvas(element, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+        });
+        
+        const data = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
+        const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+        const imgX = (pdfWidth - imgWidth * ratio) / 2;
+        
+        pdf.addImage(data, 'PNG', imgX, 10, imgWidth * ratio, imgHeight * ratio);
+        pdf.save(`Invoice-${sale.id.slice(0,6)}.pdf`);
+        setSelectedSaleForInvoice(null); // Clean up after download
+    }, 100);
+  }
 
   if (isLoadingCustomer) {
     return (
@@ -92,6 +133,21 @@ export default function CustomerDetailPage() {
         customerId={customerId} 
         onSaleAdded={handleSaleAdded} 
     />
+
+    {/* Hidden Invoice for PDF Generation */}
+    <div className="absolute left-[-9999px] top-0 opacity-100 z-[-100]">
+        <div ref={invoiceRef} className="w-[800px] bg-white">
+            {selectedSaleForInvoice && customer && (
+                <InvoiceTemplate 
+                    sale={selectedSaleForInvoice}
+                    customer={customer}
+                    settings={settings}
+                />
+            )}
+        </div>
+    </div>
+
+
     <div className="space-y-6">
         <div>
             <Button variant="ghost" onClick={() => router.back()} className="mb-4">
@@ -168,11 +224,12 @@ export default function CustomerDetailPage() {
                   <TableHead>আইটেম</TableHead>
                   <TableHead className="text-right">মোট বিল</TableHead>
                   <TableHead className="text-right">পরিশোধ</TableHead>
+                  <TableHead className="text-center">ইনভয়েস</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoadingSales && (
-                    <TableRow><TableCell colSpan={4}><Skeleton className="h-20 w-full" /></TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5}><Skeleton className="h-20 w-full" /></TableCell></TableRow>
                 )}
                 {!isLoadingSales && sales?.map(sale => (
                   <TableRow key={sale.id}>
@@ -181,18 +238,24 @@ export default function CustomerDetailPage() {
                         <ul className="list-disc pl-5 text-sm">
                            {sale.items.map((item, index) => (
                                 <li key={index}>
-                                    {item.description} ({item.quantity} পিস) - {formatCurrency(item.price)} প্রতি পিস
+                                    {item.description} ({item.quantity.toLocaleString('bn-BD')} পিস) - {formatCurrency(item.price)} প্রতি পিস
                                 </li>
                            ))}
                         </ul>
                     </TableCell>
                     <TableCell className="text-right font-medium">{formatCurrency(sale.totalAmount)}</TableCell>
                     <TableCell className="text-right text-green-600">{formatCurrency(sale.amountPaid)}</TableCell>
+                    <TableCell className="text-center">
+                        <Button variant="outline" size="sm" onClick={() => handleDownloadInvoice(sale)}>
+                            <Printer className="mr-2 h-4 w-4" />
+                            প্রিন্ট
+                        </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
                 {!isLoadingSales && sales?.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
+                    <TableCell colSpan={5} className="h-24 text-center">
                       এই কাস্টমারের জন্য কোনো বিক্রির হিসাব পাওয়া যায়নি।
                     </TableCell>
                   </TableRow>
