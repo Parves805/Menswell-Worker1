@@ -92,6 +92,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isUserLoading, user, router]);
 
+  // While user is loading, or if there's no user (before redirect), show a loading screen.
   if (isUserLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -99,9 +100,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  
+
   // This check is important to prevent a flash of the user dashboard for an admin user
-  // before they are redirected by the /admin page.
+  // before they are correctly handled by the admin layout or pages.
   if (user.email === 'mafuz@gmail.com') {
       return (
         <div className="flex min-h-screen items-center justify-center">
