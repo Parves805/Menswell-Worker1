@@ -95,6 +95,7 @@ export default function LoginPage() {
     localStorage.removeItem(USER_CREDENTIAL_KEY);
     setRememberedCredential(null);
     setEmail('');
+    setPassword('');
   }
 
 
@@ -134,7 +135,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={!!rememberedCredential}
-                className={!!rememberedCredential ? 'bg-muted' : ''}
+                className={!!rememberedCredential ? 'bg-muted/50' : ''}
               />
             </div>
              <div className="grid gap-2">

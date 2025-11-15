@@ -43,9 +43,8 @@ export default function AdminLoginPage() {
   }, []);
   
   useEffect(() => {
-    // If auth state is not loading and a user is logged in, redirect them.
     if (!isUserLoading && user) {
-        if (user.email && user.email !== localStorage.getItem(USER_CREDENTIAL_KEY)) {
+        if (user.email) {
             localStorage.setItem(USER_CREDENTIAL_KEY, user.email);
         }
         router.replace('/admin/dashboard');
@@ -67,7 +66,10 @@ export default function AdminLoginPage() {
     setIsSubmitting(true);
     
     signInWithEmailAndPassword(auth, email, password)
-        .then(() => {
+        .then((userCredential) => {
+            if (userCredential.user.email) {
+                localStorage.setItem(USER_CREDENTIAL_KEY, userCredential.user.email);
+            }
             toast({
                 title: 'লগ-ইন সফল হয়েছে',
                 description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
@@ -98,7 +100,7 @@ export default function AdminLoginPage() {
   }
 
   // While checking auth state or if user is already logged in, show loading.
-  if (isUserLoading) {
+  if (isUserLoading || user) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
