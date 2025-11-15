@@ -146,6 +146,15 @@ export type Notification = {
   imageUrl?: string;
 };
 
+export type SentNotification = {
+    id: string;
+    title: string;
+    message: string;
+    createdAt: string; // ISO date string
+    target: string;
+    imageUrl?: string;
+}
+
 export type SliderImage = {
   id: string;
   title?: string;

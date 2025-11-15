@@ -16,9 +16,10 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import React, { useState } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
-import type { Worker } from '@/lib/types';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import type { Worker, SentNotification } from '@/lib/types';
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
 export default function AdminNotificationsPage() {
@@ -36,6 +37,13 @@ export default function AdminNotificationsPage() {
       [firestore]
     );
     const { data: workers, isLoading } = useCollection<Worker>(workersQuery);
+    
+    const sentNotificationsQuery = useMemoFirebase(
+      () => (firestore ? query(collection(firestore, 'sentNotifications'), orderBy('createdAt', 'desc'), limit(10)) : null),
+      [firestore]
+    );
+    const { data: sentNotifications, isLoading: isLoadingSent } = useCollection<SentNotification>(sentNotificationsQuery);
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -51,15 +59,21 @@ export default function AdminNotificationsPage() {
 
         setIsSubmitting(true);
         
-        try {
-            const notificationData = {
-              title,
-              message,
-              createdAt: new Date().toISOString(),
-              isRead: false,
-              imageUrl: imageUrl || undefined,
-            };
+        const now = new Date().toISOString();
+        const notificationData = {
+            title,
+            message,
+            createdAt: now,
+            isRead: false,
+            imageUrl: imageUrl || undefined,
+        };
 
+        try {
+            // Also save to a central 'sentNotifications' collection
+            const sentNotificationsCol = collection(firestore, 'sentNotifications');
+            const sentNotificationData = { ...notificationData, target: target === 'all' ? 'সকল কর্মী' : workers?.find(w => w.id === selectedWorker)?.name || 'নির্দিষ্ট কর্মী' };
+            await addDocumentNonBlocking(sentNotificationsCol, sentNotificationData);
+            
             if (target === 'all') {
                 if (!workers) {
                     throw new Error("কর্মী তালিকা পাওয়া যায়নি।");
@@ -184,21 +198,38 @@ export default function AdminNotificationsPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-col gap-4">
-                        {/* Placeholder for sent notifications */}
-                        <div className="flex items-start gap-4 rounded-lg border p-4">
-                            <div className="flex-1">
-                                <p className="font-medium">বেতন প্রক্রিয়া সম্পন্ন</p>
-                                <p className="text-sm text-muted-foreground">জুন ২০২৪ এর বেতন সকল কর্মীর জন্য সফলভাবে প্রক্রিয়া করা হয়েছে।</p>
-                                <p className="text-xs text-muted-foreground mt-1">২ দিন আগে</p>
+                        {isLoadingSent && Array.from({length: 3}).map((_, i) => (
+                             <div key={i} className="flex items-start gap-4 rounded-lg border p-4">
+                                <div className="flex-1 space-y-2">
+                                    <Skeleton className="h-5 w-3/4" />
+                                    <Skeleton className="h-4 w-full" />
+                                    <Skeleton className="h-3 w-1/4" />
+                                </div>
                             </div>
-                        </div>
-                        <div className="flex items-start gap-4 rounded-lg border p-4">
-                            <div className="flex-1">
-                                <p className="font-medium">নতুন কর্মী যোগ হয়েছে</p>
-                                <p className="text-sm text-muted-foreground">একজন নতুন কর্মী, কামাল হাসান, সেলাই বিভাগে যোগ দিয়েছেন।</p>
-                                <p className="text-xs text-muted-foreground mt-1">৫ দিন আগে</p>
-                            </div>
-                        </div>
+                        ))}
+                        {!isLoadingSent && sentNotifications && sentNotifications.length > 0 ? (
+                            sentNotifications.map(notif => (
+                                 <div key={notif.id} className="flex items-start gap-4 rounded-lg border p-4">
+                                    <div className="flex-1">
+                                        <p className="font-medium">{notif.title}</p>
+                                        <p className="text-sm text-muted-foreground">{notif.message}</p>
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                            {new Date(notif.createdAt).toLocaleDateString('bn-BD', {
+                                                day: 'numeric',
+                                                month: 'long',
+                                                year: 'numeric',
+                                                hour: 'numeric',
+                                                minute: '2-digit',
+                                            })}
+                                            {' - '}
+                                            <span className="font-semibold">{notif.target}</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            ))
+                        ) : !isLoadingSent && (
+                            <p className="text-center text-muted-foreground py-10">কোনো বিজ্ঞপ্তি পাঠানো হয়নি।</p>
+                        )}
                     </div>
                 </CardContent>
             </Card>

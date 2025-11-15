@@ -18,6 +18,7 @@
  * - /advancePaymentRequests/{requestId}: Stores worker requests for advance payments.
  * - /sliderImages/{sliderImageId}: Stores images for the user dashboard slider.
  * - /settings/global: Stores global application settings.
+ * - /sentNotifications/{notificationId}: Stores a log of notifications sent by admins.
  *
  * Key Security Decisions:
  * - Workers can only read and write their own profile and related data (including notifications).
@@ -26,6 +27,7 @@
  * - Listing other worker's data is allowed for any signed-in user for the admin panel.
  * - Categories, Slider Images and Settings are readable by any signed-in user, but only writable by admins.
  * - Production/Advance Entry Requests can be created by the worker who owns it. Admins can read/write all requests.
+ * - Sent Notifications are only readable and writable by admins.
  *
  * Path-Based Authorization:
  * - Worker subcollections like notifications are nested under `/workers/{workerId}`. This allows
@@ -212,6 +214,15 @@ service cloud.firestore {
     match /settings/global {
       allow read: if isSignedIn();
       allow write: if isAdmin();
+    }
+    
+    /**
+     * @description Rules for the /sentNotifications/{notificationId} collection.
+     * @path /sentNotifications/{notificationId}
+     * @principle Allows only admins to read and write.
+     */
+    match /sentNotifications/{notificationId} {
+        allow read, write: if isAdmin();
     }
   }
 }
