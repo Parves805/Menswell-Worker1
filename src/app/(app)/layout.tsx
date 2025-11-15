@@ -55,7 +55,7 @@ const bottomNavItems: NavItem[] = [
 ]
 
 // Hardcoded admin email for role checking
-const ADMIN_EMAIL = 'admin@garmentflow.com';
+const ADMIN_EMAIL = 'mafuz@gmail.com';
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -93,7 +93,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     } else if (user.email === ADMIN_EMAIL) {
         router.replace('/admin/dashboard');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading]);
 
   if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
     return (

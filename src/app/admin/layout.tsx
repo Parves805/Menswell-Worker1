@@ -112,25 +112,34 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (isUserLoading) return;
     
-    if (pathname === '/admin/login') {
-      if (user && user.email === ADMIN_EMAIL) {
-        router.replace('/admin/dashboard');
-      }
-    } else {
+    if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
       if (!user) {
         router.replace('/admin/login');
       } else if (user.email !== ADMIN_EMAIL) {
         router.replace('/dashboard');
       }
+    } else if (pathname === '/admin/login') {
+      if (user && user.email === ADMIN_EMAIL) {
+        router.replace('/admin/dashboard');
+      }
     }
-  }, [user, isUserLoading, pathname, router]);
+  }, [user, isUserLoading]);
 
-  if (pathname === '/admin/login' || isUserLoading || !user || user.email !== ADMIN_EMAIL) {
+  if (pathname.startsWith('/admin') && pathname !== '/admin/login' && (isUserLoading || !user || user.email !== ADMIN_EMAIL)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
-        {pathname === '/admin/login' ? children : <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>}
+        <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
       </div>
     );
+  }
+  
+  // Render login page without the layout
+  if (pathname === '/admin/login') {
+      return (
+          <div className="flex min-h-screen items-center justify-center bg-muted">
+              {children}
+          </div>
+      );
   }
   
   return (
@@ -162,14 +171,14 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
-                  <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                  <AvatarImage src={user?.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
+                  <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <span className="sr-only">Toggle user menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
+              <DropdownMenuLabel>{user?.displayName ?? user?.email}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link href="/admin/settings">সেটিংস</Link></DropdownMenuItem>
