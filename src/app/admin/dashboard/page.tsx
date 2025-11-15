@@ -12,10 +12,11 @@ import { Button } from '@/components/ui/button';
 import { Users, Scissors, CircleDollarSign, Hourglass, Wallet2 } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, getDocs } from 'firebase/firestore';
 import { ProductionChart } from '@/components/admin/ProductionChart';
 import { ActivityFeed } from '@/components/admin/ActivityFeed';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 
 const formatCurrency = (amount: number) => {
     const formatted = new Intl.NumberFormat('bn-BD', {
@@ -33,6 +34,7 @@ const formatCurrency = (amount: number) => {
 
 export default function AdminDashboardPage() {
   const firestore = useFirestore();
+  const { user } = useUser();
 
   const workersQuery = useMemoFirebase(
     () => (firestore ? collection(firestore, 'workers') : null),
@@ -104,9 +106,15 @@ export default function AdminDashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">ড্যাশবোর্ড</h1>
-          <p className="text-muted-foreground">আপনার ফ্যাক্টরির কার্যক্রমের সারসংক্ষেপ।</p>
+        <div className="flex items-center gap-4">
+            <Avatar className="h-12 w-12 hidden sm:flex">
+                <AvatarImage src={user?.photoURL ?? undefined} />
+                <AvatarFallback>{user?.displayName?.charAt(0) ?? 'A'}</AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">স্বাগতম, {user?.displayName ?? 'অ্যাডমিন'}!</h1>
+              <p className="text-muted-foreground">আপনার ফ্যাক্টরির কার্যক্রমের সারসংক্ষেপ।</p>
+            </div>
         </div>
         <Link href="/admin/production">
           <Button>নতুন এন্ট্রি করুন</Button>
@@ -201,3 +209,5 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
+    

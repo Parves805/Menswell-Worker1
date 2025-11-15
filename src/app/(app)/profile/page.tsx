@@ -13,11 +13,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser, useFirestore, useAuth, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
-import { Camera, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { useRef, useState, ChangeEvent } from 'react';
+import { useState, useEffect, ChangeEvent } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { updateProfile } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import type { Worker } from '@/lib/types';
@@ -28,9 +27,12 @@ export default function ProfilePage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [newPhotoURL, setNewPhotoURL] = useState<string | null>(null);
+  
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
 
@@ -40,57 +42,54 @@ export default function ProfilePage() {
   }, [firestore, user]);
 
   const { data: workerData, isLoading: isLoadingWorker } = useDoc<Worker>(workerDocRef);
+  
+  useEffect(() => {
+    if(workerData) {
+        setName(workerData.name || '');
+        setPhone(workerData.contact || user?.phoneNumber || '');
+        setPhotoUrl(workerData.photo || user?.photoURL || '');
+    } else if (user) {
+        setName(user.displayName || '');
+        setPhone(user.phoneNumber || '');
+        setPhotoUrl(user.photoURL || '');
+    }
+  }, [workerData, user]);
+
 
   if (!user || isLoadingWorker) {
     return <p>লোড হচ্ছে...</p>;
   }
 
-  const handleCameraClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !user || !auth) return;
-
-    setIsUploading(true);
-
+  const handleSaveChanges = async () => {
+    if (!user || !auth) return;
+    setIsSaving(true);
     try {
-      const storage = getStorage();
-      const filePath = `profile-photos/${user.uid}/${file.name}`;
-      const fileRef = storageRef(storage, filePath);
+        // Update Firebase Auth profile
+        await updateProfile(user, { displayName: name, photoURL: photoUrl });
 
-      // Upload the file
-      const snapshot = await uploadBytes(fileRef, file);
-      const photoURL = await getDownloadURL(snapshot.ref);
+        // Update Firestore document
+        if (workerDocRef) {
+            updateDocumentNonBlocking(workerDocRef, { name, contact: phone, photo: photoUrl });
+        }
+        
+        toast({
+            title: 'প্রোফাইল আপডেট হয়েছে',
+            description: 'আপনার তথ্য সফলভাবে সংরক্ষণ করা হয়েছে।',
+        });
 
-      // Update Firebase Auth profile
-      await updateProfile(user, { photoURL });
-
-      // Update Firestore document using non-blocking update
-      if (workerDocRef) {
-        updateDocumentNonBlocking(workerDocRef, { photo: photoURL });
-      }
-
-      setNewPhotoURL(photoURL); // Update local state to re-render avatar
-      
-      toast({
-        title: 'ছবি সফলভাবে আপলোড হয়েছে',
-        description: 'আপনার প্রোফাইল ছবি আপডেট করা হয়েছে।',
-      });
     } catch (error) {
-      console.error('Error uploading profile picture:', error);
-      toast({
-        variant: 'destructive',
-        title: 'আপলোড ব্যর্থ হয়েছে',
-        description: 'ছবি আপলোড করার সময় একটি সমস্যা হয়েছে।',
-      });
+        console.error("Error updating profile:", error);
+        toast({
+            variant: "destructive",
+            title: "আপডেট ব্যর্থ হয়েছে",
+            description: "প্রোফাইল আপডেট করার সময় একটি সমস্যা হয়েছে।"
+        });
     } finally {
-      setIsUploading(false);
+        setIsSaving(false);
     }
-  };
+  }
   
-  const currentUserPhoto = newPhotoURL || workerData?.photo || user.photoURL;
+  const currentUserPhoto = photoUrl || 'https://picsum.photos/seed/99/200/200';
 
   return (
     <div className="space-y-6">
@@ -103,34 +102,16 @@ export default function ProfilePage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="relative">
-              <Avatar className="h-24 w-24 border">
+             <Avatar className="h-24 w-24 border">
                 <AvatarImage
-                  src={currentUserPhoto ?? 'https://picsum.photos/seed/99/200/200'}
+                  src={currentUserPhoto}
                   alt="ব্যবহারকারীর ছবি"
                   key={currentUserPhoto}
                 />
                 <AvatarFallback>
-                  {workerData?.name?.charAt(0) ?? user.email?.charAt(0)}
+                  {name?.charAt(0) ?? user.email?.charAt(0)}
                 </AvatarFallback>
               </Avatar>
-              <Button
-                size="icon"
-                className="absolute bottom-0 right-0 rounded-full h-8 w-8"
-                onClick={handleCameraClick}
-                disabled={isUploading}
-              >
-                <Camera className="h-4 w-4" />
-                <span className="sr-only">ছবি পরিবর্তন করুন</span>
-              </Button>
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-                accept="image/png, image/jpeg, image/gif"
-              />
-            </div>
             <div className="text-center sm:text-left">
               {isLoadingWorker ? (
                 <>
@@ -148,11 +129,11 @@ export default function ProfilePage() {
           
           <Separator />
 
-          <form className="space-y-4">
+          <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">পুরো নাম</Label>
-                <Input id="name" defaultValue={workerData?.name ?? ''} />
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">ইমেইল</Label>
@@ -165,15 +146,21 @@ export default function ProfilePage() {
               </div>
                <div className="space-y-2">
                 <Label htmlFor="phone">মোবাইল নম্বর</Label>
-                <Input id="phone" type="tel" defaultValue={workerData?.contact ?? user.phoneNumber ?? ""} />
+                <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </div>
                <div className="space-y-2">
                 <Label htmlFor="department">বিভাগ</Label>
                 <Input id="department" defaultValue={workerData?.department ?? "সুইং"} disabled />
               </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="photoUrl">প্রোফাইল ছবির URL</Label>
+                <Input id="photoUrl" type="url" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} placeholder="https://example.com/photo.jpg" />
+              </div>
             </div>
-            <Button>পরিবর্তন সংরক্ষণ করুন</Button>
-          </form>
+            <Button onClick={handleSaveChanges} disabled={isSaving}>
+                {isSaving ? 'সংরক্ষণ করা হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}
+            </Button>
+          </div>
         </CardContent>
       </Card>
       
@@ -231,3 +218,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    

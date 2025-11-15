@@ -15,6 +15,7 @@ import {
   Wallet,
   CheckSquare,
   Image as ImageIcon,
+  User,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -28,7 +29,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { GarmentFlowIcon } from '@/components/icons';
 import type { NavItem, AppSettings } from '@/lib/types';
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
@@ -48,6 +48,7 @@ const mainNavItems: NavItem[] = [
   { title: 'স্লাইডার', href: '/admin/slider', icon: <ImageIcon /> },
   { title: 'চ্যাট', href: '/admin/chat', icon: <MessageSquare /> },
   { title: 'বিজ্ঞপ্তি', href: '/admin/notifications', icon: <Bell /> },
+  { title: 'প্রোফাইল', href: '/admin/profile', icon: <User /> },
   { title: 'সেটিংস', href: '/admin/settings', icon: <Settings /> },
 ];
 
@@ -151,6 +152,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                     <DropdownMenuContent align="end">
                         <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
                         <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
                         <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
                     </DropdownMenuContent>
                     </DropdownMenu>
@@ -172,3 +174,5 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
   )
 }
+
+    
