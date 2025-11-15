@@ -28,8 +28,9 @@ export default function AdminRootPage() {
         // If they are an admin, send them to the dashboard.
         router.replace('/admin/dashboard');
       } else {
-        // If they are not an admin, they don't belong here. Send them to the user dashboard.
-        router.replace('/dashboard');
+        // If they are not an admin, they don't belong here. Send them to the admin login page.
+        // This prevents non-admin users from even seeing a loading screen for the admin area.
+        router.replace('/admin/login');
       }
     } else {
       // If no user is logged in, send them to the admin login page.

@@ -81,22 +81,33 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [auth, router]);
   
-  if (isUserLoading) {
+   React.useEffect(() => {
+    if (isUserLoading) {
+      return; // Wait for the auth state to be determined
+    }
+
+    // If auth state is determined and there's no user, redirect to login
+    if (!user) {
+      router.replace('/');
+    }
+  }, [isUserLoading, user, router]);
+
+  if (isUserLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
       </div>
     );
   }
-
-  // If the user is not logged in after the loading state, redirect them to the login page.
-  if (!user) {
-    router.replace('/');
-    return (
+  
+  // This check is important to prevent a flash of the user dashboard for an admin user
+  // before they are redirected by the /admin page.
+  if (user.email === 'mafuz@gmail.com') {
+      return (
         <div className="flex min-h-screen items-center justify-center">
-            <p>লোড হচ্ছে...</p>
+            <p>অ্যাডমিন প্যানেলে নিয়ে যাওয়া হচ্ছে...</p>
         </div>
-    );
+      );
   }
 
   return (
