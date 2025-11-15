@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, Scissors, Hourglass, Wallet2 } from 'lucide-react';
+import { Users, Scissors, Hourglass, Wallet2, TrendingUp } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
 import Link from 'next/link';
 import React from 'react';
@@ -19,7 +19,7 @@ import { ProductionChart } from '@/components/admin/ProductionChart';
 import { ActivityFeed } from '@/components/admin/ActivityFeed';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Customer } from '@/lib/types';
+import type { Customer, Investment } from '@/lib/types';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -51,6 +51,12 @@ export default function AdminDashboardPage() {
     [firestore]
   );
   const { data: customers, isLoading: isLoadingCustomers } = useCollection<Customer>(customersQuery);
+  
+  const investmentsQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'investments') : null),
+    [firestore]
+  );
+  const { data: investments, isLoading: isLoadingInvestments } = useCollection<Investment>(investmentsQuery);
 
 
   const [productionData, setProductionData] = React.useState<{ date: string; pieces: number }[]>([]);
@@ -60,6 +66,7 @@ export default function AdminDashboardPage() {
   const [totalExpenses, setTotalExpenses] = React.useState(0);
   const [monthlyExpenses, setMonthlyExpenses] = React.useState(0);
   const [totalIncome, setTotalIncome] = React.useState(0);
+  const [totalInvestment, setTotalInvestment] = React.useState(0);
 
 
   React.useEffect(() => {
@@ -125,6 +132,13 @@ export default function AdminDashboardPage() {
       setTotalIncome(income);
     }
   }, [customers]);
+
+  React.useEffect(() => {
+    if (investments) {
+        const total = investments.reduce((sum, investment) => sum + (investment.amount || 0), 0);
+        setTotalInvestment(total);
+    }
+  }, [investments]);
 
 
   return (
@@ -244,6 +258,24 @@ export default function AdminDashboardPage() {
             <Card className="transition-colors group-hover:border-primary h-full">
                 <CardHeader className="pb-2">
                   <div className='flex flex-row items-center justify-between'>
+                    <CardTitle className="text-sm font-medium">সর্বমোট বিনিয়োগ</CardTitle>
+                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                    <div>
+                      <div className="text-2xl font-bold text-sky-600">
+                      {isLoadingInvestments ? <Skeleton className='h-8 w-28'/> : formatCurrency(totalInvestment)}
+                      </div>
+                      <p className="text-xs text-muted-foreground">এখন পর্যন্ত মোট বিনিয়োগ</p>
+                    </div>
+                </CardContent>
+            </Card>
+         </Link>
+         <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
+            <Card className="transition-colors group-hover:border-primary h-full">
+                <CardHeader className="pb-2">
+                  <div className='flex flex-row items-center justify-between'>
                     <CardTitle className="text-sm font-medium">সর্বমোট খরচ</CardTitle>
                     <Wallet2 className="h-4 w-4 text-muted-foreground" />
                   </div>
@@ -268,6 +300,8 @@ export default function AdminDashboardPage() {
       </div>
     </div>
   );
+
+    
 
     
 
