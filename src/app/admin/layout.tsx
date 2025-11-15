@@ -16,6 +16,7 @@ import {
   CheckSquare,
   Image as ImageIcon,
   User,
+  PanelLeft,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -33,7 +34,6 @@ import type { NavItem, AppSettings } from '@/lib/types';
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { SidebarProvider, Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { doc } from 'firebase/firestore';
 
@@ -53,26 +53,51 @@ const mainNavItems: NavItem[] = [
   { title: 'সেটিংস', href: '/admin/settings', icon: <Settings /> },
 ];
 
-// Hardcoded admin email for role checking
 const ADMIN_EMAIL = 'mafuz@gmail.com';
+
+function AdminNav() {
+    const pathname = usePathname();
+    const firestore = useFirestore();
+
+    const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+    const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+    const companyName = settings?.companyName || 'অ্যাডমিন প্যানেল';
+    const companyLogoUrl = settings?.adminLogoUrl || settings?.logoUrl;
+    const companyLogo = companyLogoUrl ? <Image src={companyLogoUrl} alt={companyName} width={32} height={32} unoptimized /> : null;
+
+    return (
+        <nav className="flex flex-col gap-2 p-4 text-lg font-medium">
+            <Link
+                href="/admin/dashboard"
+                className="flex items-center gap-3 text-lg font-semibold mb-4 border-b pb-4 text-primary"
+            >
+                {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
+                <span>{companyName}</span>
+            </Link>
+            {mainNavItems.map((item) => (
+                <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:text-primary',
+                        pathname.startsWith(item.href) && 'bg-muted text-primary font-semibold'
+                    )}
+                >
+                    {item.icon}
+                    {item.title}
+                </Link>
+            ))}
+        </nav>
+    );
+}
+
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
-  const firestore = useFirestore();
-  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
-
-
-  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
   
-  const companyName = settings?.companyName || '';
-  const companyLogoUrl = settings?.adminLogoUrl || settings?.logoUrl;
-  const companyLogo = companyLogoUrl ? <Image src={companyLogoUrl} alt={companyName || 'Company Logo'} width={32} height={32} /> : null;
-
-
   const handleLogout = React.useCallback(() => {
     if (auth) {
       auth.signOut().then(() => router.replace('/admin/login'));
@@ -80,17 +105,11 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   }, [auth, router]);
 
   React.useEffect(() => {
-    if (isUserLoading) {
-      return; 
-    }
+    if (isUserLoading) return;
     
     if (pathname === '/admin/login') {
-      if (user) {
-        if (user.email === ADMIN_EMAIL) {
-          router.replace('/admin/dashboard');
-        } else {
-          router.replace('/dashboard');
-        }
+      if (user && user.email === ADMIN_EMAIL) {
+        router.replace('/admin/dashboard');
       }
     } else {
       if (!user) {
@@ -101,119 +120,64 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, pathname, router]);
 
-
-  // The login page manages its own state and doesn't need the full layout.
-  if (pathname === '/admin/login') {
-    return <>{children}</>;
-  }
-
-  // For all other pages, show a loading screen until auth state is confirmed and role is verified.
-  if (isUserLoading || !user || user.email !== ADMIN_EMAIL) {
+  if (pathname === '/admin/login' || isUserLoading || !user || user.email !== ADMIN_EMAIL) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
+      <div className="flex min-h-screen items-center justify-center bg-muted">
+        {pathname === '/admin/login' ? children : <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>}
       </div>
     );
   }
   
   return (
-    <SidebarProvider>
-    <Sidebar collapsible="icon" className="hidden lg:flex">
-        <SidebarHeader>
-             {(companyLogo || companyName) && (
-                 <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
-                    <Link href="/admin/dashboard" className="flex items-center gap-2">
-                        {companyLogo && <div className="size-8 relative">{companyLogo}</div>}
-                        {companyName && <span className="text-primary">{companyName}</span>}
-                    </Link>
-                 </Button>
-             )}
-        </SidebarHeader>
-        <SidebarContent>
-            <SidebarMenu>
-                {mainNavItems.map((item) => (
-                    <SidebarMenuItem key={item.href}>
-                         <SidebarMenuButton
-                            asChild
-                            isActive={pathname.startsWith(item.href)}
-                            tooltip={item.title}
-                         >
-                            <Link href={item.href}>
-                                {item.icon}
-                                <span>{item.title}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarContent>
-    </Sidebar>
-    <SidebarInset>
-         <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                  <SheetTrigger asChild>
-                    <Button size="icon" variant="outline" className="lg:hidden">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-panel-left"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="9" x2="9" y1="3" y2="21"/></svg>
-                        <span className="sr-only">Toggle Menu</span>
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent side="left" className="bg-primary text-primary-foreground lg:hidden p-0">
-                    <nav className="grid gap-2 text-lg font-medium p-4">
-                        {(companyLogo || companyName) && (
-                            <Link 
-                                href="/admin/dashboard"
-                                onClick={() => setIsSheetOpen(false)}
-                                className="flex items-center gap-2 text-lg font-semibold mb-4 border-b border-primary-foreground/20 pb-4">
-                                {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
-                                {companyName && <span className="text-primary-foreground">{companyName}</span>}
-                            </Link>
-                        )}
-                        {mainNavItems.map((item) => (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                onClick={() => setIsSheetOpen(false)}
-                                className={cn(
-                                    'flex items-center gap-4 rounded-lg px-3 py-2 text-primary-foreground/80 transition-colors hover:text-primary-foreground hover:bg-primary-foreground/10',
-                                    pathname.startsWith(item.href) && 'bg-primary-foreground/10 text-primary-foreground font-semibold'
-                                )}
-                            >
-                                {item.icon}
-                                {item.title}
-                            </Link>
-                        ))}
-                    </nav>
-                  </SheetContent>
-                </Sheet>
-                
-                <div className="ml-auto flex items-center gap-2">
-                    <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                        variant="outline"
-                        size="icon"
-                        className="overflow-hidden rounded-full"
-                        >
-                        <Avatar className="h-9 w-9">
-                            <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
-                            <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
-                    </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
-            </header>
-            <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
-                {children}
-            </main>
-    </SidebarInset>
-</SidebarProvider>
+    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+      <aside className="hidden border-r bg-muted/40 md:block">
+        <div className="flex h-full max-h-screen flex-col gap-2">
+            <div className="flex-1 overflow-y-auto">
+                <AdminNav />
+            </div>
+        </div>
+      </aside>
+      <div className="flex flex-col">
+        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon" className="shrink-0 md:hidden">
+                <PanelLeft className="h-5 w-5" />
+                <span className="sr-only">Toggle navigation menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="flex flex-col p-0">
+               <AdminNav />
+            </SheetContent>
+          </Sheet>
+          <div className="w-full flex-1">
+            {/* Optional: Add breadcrumbs or search here */}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="secondary" size="icon" className="rounded-full">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
+                  <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <span className="sr-only">Toggle user menu</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href="/admin/settings">সেটিংস</Link></DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-muted/40">
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }
 
