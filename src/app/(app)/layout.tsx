@@ -13,20 +13,13 @@ import {
   CircleDollarSign,
   Scissors,
   Bell,
+  PanelLeft,
 } from 'lucide-react';
 import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarTrigger,
-  SidebarInset,
-  SidebarFooter,
-  useSidebar,
-} from '@/components/ui/sidebar';
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,12 +53,11 @@ const bottomNavItems: NavItem[] = [
     { title: 'অ্যাকাউন্ট', href: '/profile', icon: <User /> },
 ]
 
-function AppLayoutContent({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
-  const { setOpenMobile } = useSidebar();
 
 
   // In a real app, these would come from Firestore settings
@@ -98,61 +90,45 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
   // Render the full layout only when we are sure a user is logged in.
   return (
-    <>
-      <Sidebar side="left" collapsible="icon" className="data-[mobile=true]:bg-background data-[mobile=true]:text-foreground bg-primary text-primary-foreground md:hidden">
-        <SidebarHeader>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="shrink-0" asChild>
-              <Link href="/dashboard">
-                {companyLogo}
-              </Link>
-            </Button>
-            <h1 className="text-lg font-semibold tracking-tight">
-              {companyName}
-            </h1>
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {mainNavItems.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <Link href={item.href} className="w-full" onClick={() => setOpenMobile(false)}>
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    className="hover:bg-primary-dark data-[active=true]:bg-primary-dark data-[active=true]:text-white data-[active=true]:border-l-4 border-white text-white/80"
-                    isActive={pathname === item.href}
-                    asChild
-                  >
-                    <div className="flex items-center gap-2">
-                        {React.cloneElement(item.icon, { className: "text-white/80 data-[active=true]:text-white"})}
-                        <span>{item.title}</span>
-                    </div>
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-        <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <Link href="/profile" onClick={() => setOpenMobile(false)}>
-                <SidebarMenuButton
-                  tooltip="প্রোফাইল"
-                  isActive={pathname === '/profile'}
-                  className="hover:bg-primary-dark data-[active=true]:bg-primary-dark data-[active=true]:text-white data-[active=true]:border-l-4 border-white text-white/80"
+    <div className="flex min-h-screen w-full flex-col">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background text-foreground px-4 sm:px-6">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="shrink-0 md:hidden"
+              >
+                <PanelLeft className="h-5 w-5" />
+                <span className="sr-only">Toggle navigation menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left">
+              <nav className="grid gap-6 text-lg font-medium">
+                <Link
+                  href="#"
+                  className="flex items-center gap-2 text-lg font-semibold"
                 >
-                  <User />
-                  <span>প্রোফাইল</span>
-                </SidebarMenuButton>
-              </Link>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset className="flex flex-col">
-        <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background text-foreground px-4 sm:px-6">
-          <SidebarTrigger className="flex text-foreground hover:text-foreground md:hidden" />
+                  <GarmentFlowIcon className="h-6 w-6" />
+                  <span className="sr-only">{companyName}</span>
+                </Link>
+                {mainNavItems.map((item) => (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                        'flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground',
+                        pathname.startsWith(item.href) ? 'text-foreground' : ''
+                        )}
+                    >
+                        {item.icon}
+                        {item.title}
+                    </Link>
+                ))}
+              </nav>
+            </SheetContent>
+          </Sheet>
+
           <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
              <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
                 <GarmentFlowIcon className="h-6 w-6 text-primary" />
@@ -209,15 +185,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         </header>
         <main className="flex-1 overflow-auto p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
         <BottomNav navItems={bottomNavItems} />
-      </SidebarInset>
-    </>
+    </div>
   );
-}
-
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <SidebarProvider>
-      <AppLayoutContent>{children}</AppLayoutContent>
-    </SidebarProvider>
-  )
 }
