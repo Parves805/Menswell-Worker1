@@ -23,52 +23,64 @@ const formatCurrency = (amount: number, showSymbol = true) => {
 
 
 export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ sale, customer, settings }) => {
-    const subtotal = sale.totalAmount;
-    const balanceDue = sale.totalAmount - sale.amountPaid;
+    const subtotal = sale.items.reduce((acc, item) => acc + item.quantity * item.price, 0);
+    const taxAmount = subtotal * ((sale.taxRate || 0) / 100);
+    const total = subtotal - (sale.discount || 0) + taxAmount + (sale.shipping || 0);
+    const balanceDue = total - (sale.amountPaid || 0);
+
 
     const companyLogo = settings?.adminLogoUrl || settings?.logoUrl;
-    const primaryColor = settings?.themeColor ? `hsl(${settings.themeColor.h}, ${settings.themeColor.s}%, ${settings.themeColor.l}%)` : '#16A34A';
-
-
+    
   return (
-    <div className="bg-white text-gray-900 p-10 font-sans text-base">
-      {/* Header */}
-      <div className="flex justify-between items-start pb-6 mb-8 border-b">
-        <div className='w-1/2'>
-           {companyLogo && (
-             <Image src={companyLogo} alt="Company Logo" width={80} height={80} className='mb-4' unoptimized />
-           )}
-          <h1 className="text-3xl font-bold text-gray-800">{settings?.companyName || 'GarmentFlow'}</h1>
-          <p className="text-gray-500 text-sm mt-1">{settings?.companyAddress || '123 Garment Street, Dhaka, Bangladesh'}</p>
+    <div className="bg-white text-gray-800 p-12 font-sans text-sm">
+        <div className="flex justify-between items-start mb-8">
+            <div>
+                <h1 className="text-4xl font-extrabold text-gray-800">{settings?.companyName || 'GarmentFlow'}</h1>
+                <p className="text-gray-500 mt-2">{settings?.companyAddress}</p>
+                {settings?.companyPhone && <p className="text-gray-500">{settings.companyPhone}</p>}
+                {settings?.companyEmail && <p className="text-gray-500">{settings.companyEmail}</p>}
+            </div>
+            <div className="text-right">
+                 {companyLogo && (
+                   <div className="flex justify-end mb-2">
+                    <Image src={companyLogo} alt="Company Logo" width={80} height={80} className='' unoptimized />
+                   </div>
+                 )}
+                <h2 className="text-2xl font-bold uppercase text-gray-500">INVOICE</h2>
+            </div>
         </div>
-        <div className="text-right">
-          <h2 className="text-5xl font-bold uppercase" style={{ color: primaryColor }}>ইনভয়েস</h2>
-          <p className="text-gray-500 mt-2 text-sm">ইনভয়েস #: {sale.id.toUpperCase().slice(0, 8)}</p>
-          <p className="text-gray-500 text-sm">তারিখ: {new Date(sale.date).toLocaleDateString('bn-BD')}</p>
+
+        <div className="grid grid-cols-2 gap-8 mb-8">
+            <div>
+                <h3 className="font-bold text-gray-500 mb-2 text-xs uppercase tracking-wider">Bill To</h3>
+                <p className="font-semibold text-gray-800">{customer.name}</p>
+                <p className="text-gray-600">{customer.address}</p>
+                <p className="text-gray-600">{customer.contact}</p>
+            </div>
+             <div className="text-right">
+                <div className="mb-2">
+                    <span className="font-bold text-gray-500 text-xs uppercase tracking-wider">Invoice #</span>
+                    <p className="font-semibold">{sale.id.toUpperCase().slice(0, 8)}</p>
+                </div>
+                 <div>
+                    <span className="font-bold text-gray-500 text-xs uppercase tracking-wider">Date</span>
+                    <p className="font-semibold">{new Date(sale.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                </div>
+            </div>
         </div>
-      </div>
 
-      {/* Bill To */}
-      <div className="mb-10">
-        <h3 className="font-bold text-gray-500 mb-2 text-sm uppercase tracking-wider">বিল করুন</h3>
-        <p className="font-semibold text-lg text-gray-800">{customer.name}</p>
-        <p className="text-gray-600">{customer.address}</p>
-        <p className="text-gray-600">{customer.contact}</p>
-      </div>
-
-      {/* Items Table */}
-      <table className="w-full mb-10">
+      <table className="w-full mb-8">
         <thead className='text-left'>
-          <tr style={{ backgroundColor: primaryColor }} className="text-white">
-            <th className="p-3 font-semibold text-sm rounded-l-lg">আইটেমের বিবরণ</th>
-            <th className="p-3 font-semibold text-sm text-center">পরিমাণ</th>
-            <th className="p-3 font-semibold text-sm text-right">একক দর</th>
-            <th className="p-3 font-semibold text-sm text-right rounded-r-lg">মোট</th>
+          <tr className="bg-gray-800 text-white">
+            <th className="p-3 font-semibold text-sm rounded-l-lg">Description</th>
+            <th className="p-3 font-semibold text-sm text-center">Quantity</th>
+            <th className="p-3 font-semibold text-sm text-right">Unit Price</th>
+            <th className="p-3 font-semibold text-sm text-right rounded-r-lg">Total</th>
           </tr>
         </thead>
         <tbody>
           {sale.items.map((item, index) => (
-            <tr key={index} className="border-b">
+            <tr key={index} className="border-b border-gray-200">
               <td className="p-3">{item.description}</td>
               <td className="p-3 text-center">{item.quantity.toLocaleString('bn-BD')}</td>
               <td className="p-3 text-right">{formatCurrency(item.price)}</td>
@@ -77,31 +89,41 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ sale, customer
           ))}
         </tbody>
       </table>
-
-      {/* Totals */}
-      <div className="flex justify-end mb-10">
-        <div className="w-full max-w-sm">
-          <div className="flex justify-between py-2 border-b">
-            <span className="text-gray-600">সাব-টোটাল</span>
-            <span className="font-semibold">{formatCurrency(subtotal)}</span>
-          </div>
-          <div className="flex justify-between py-2 border-b">
-            <span className="text-gray-600">পরিশোধিত</span>
-            <span className="font-semibold text-green-600">{formatCurrency(sale.amountPaid)}</span>
-          </div>
-          <div className="flex justify-between py-2 font-bold text-xl p-2 rounded-lg mt-2" style={{ backgroundColor: primaryColor, color: 'white' }}>
-            <span>বকেয়া</span>
-            <span>{formatCurrency(balanceDue)}</span>
-          </div>
+      
+      <div className="flex justify-end">
+        <div className="w-full max-w-sm space-y-2 text-gray-700">
+            <div className="flex justify-between">
+                <span>Subtotal</span>
+                <span>{formatCurrency(subtotal)}</span>
+            </div>
+            {sale.discount > 0 && (
+                <div className="flex justify-between">
+                    <span>Discount</span>
+                    <span className="text-green-600">-{formatCurrency(sale.discount)}</span>
+                </div>
+            )}
+             {sale.taxRate > 0 && (
+                <div className="flex justify-between">
+                    <span>Tax ({sale.taxRate}%)</span>
+                    <span>{formatCurrency(taxAmount)}</span>
+                </div>
+            )}
+             {sale.shipping > 0 && (
+                <div className="flex justify-between">
+                    <span>Shipping</span>
+                    <span>{formatCurrency(sale.shipping)}</span>
+                </div>
+            )}
+            <div className="border-t border-gray-300 my-2"></div>
+            <div className="flex justify-between bg-gray-800 text-white p-3 rounded-lg">
+                <span className="font-bold text-lg">Balance Due</span>
+                <span className="font-bold text-lg">{formatCurrency(balanceDue)}</span>
+            </div>
         </div>
       </div>
-
-      {/* Footer */}
-      <div className="text-center text-gray-500 text-sm pt-6 border-t">
-        <p className="font-semibold">{settings?.companyName || 'GarmentFlow'}</p>
-        <p>ইনভয়েস সংক্রান্ত কোনো প্রশ্নের জন্য আমাদের সাথে যোগাযোগ করুন।</p>
-        <p className='mt-1'>{settings?.companyPhone && <span>ফোন: {settings.companyPhone}</span>} {settings?.companyEmail && <span>| ইমেইল: {settings.companyEmail}</span>}</p>
-        <p className='font-bold mt-2' style={{ color: primaryColor }}>ধন্যবাদ!</p>
+      
+       <div className="text-center text-gray-500 text-xs pt-12 mt-8 border-t">
+        <p>Thank you for your business!</p>
       </div>
     </div>
   );
