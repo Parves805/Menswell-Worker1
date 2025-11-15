@@ -141,6 +141,8 @@ export type Investment = {
 export type AppSettings = {
     companyName?: string;
     companyAddress?: string;
+    companyPhone?: string;
+    companyEmail?: string;
     logoUrl?: string;
     adminLogoUrl?: string;
     themeColor?: { h: number, s: number, l: number };

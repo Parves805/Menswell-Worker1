@@ -25,6 +25,8 @@ export default function SettingsPage() {
 
     const [companyName, setCompanyName] = useState('');
     const [companyAddress, setCompanyAddress] = useState('');
+    const [companyPhone, setCompanyPhone] = useState('');
+    const [companyEmail, setCompanyEmail] = useState('');
     const [logoUrl, setLogoUrl] = useState('');
     const [adminLogoUrl, setAdminLogoUrl] = useState('');
     const [themeColor, setThemeColor] = useState('#16A34A'); // Hex color
@@ -33,6 +35,8 @@ export default function SettingsPage() {
         if (settings) {
             setCompanyName(settings.companyName || '');
             setCompanyAddress(settings.companyAddress || '');
+            setCompanyPhone(settings.companyPhone || '');
+            setCompanyEmail(settings.companyEmail || '');
             setLogoUrl(settings.logoUrl || '');
             setAdminLogoUrl(settings.adminLogoUrl || '');
             if (settings.themeColor) {
@@ -51,6 +55,8 @@ export default function SettingsPage() {
         const newSettings: AppSettings = {
             companyName,
             companyAddress,
+            companyPhone,
+            companyEmail,
             logoUrl,
             adminLogoUrl,
             themeColor: hexToHSL(themeColor),
@@ -111,23 +117,45 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
-                        <Label htmlFor="companyName">কোম্পানির নাম (ঐচ্ছিক)</Label>
+                        <Label htmlFor="companyName">কোম্পানির নাম</Label>
                         <Input 
                             id="companyName" 
                             value={companyName}
-                            placeholder="গার্মেন্টফ্লো"
+                            placeholder="e.g., গার্মেন্টফ্লো"
                             onChange={(e) => setCompanyName(e.target.value)} 
                         />
                     </div>
                      <div className="space-y-2">
-                        <Label htmlFor="companyAddress">কোম্পানির ঠিকানা (ঐচ্ছিক)</Label>
+                        <Label htmlFor="companyAddress">কোম্পানির ঠিকানা</Label>
                         <Input 
                             id="companyAddress" 
                             value={companyAddress}
-                            placeholder="১২৩, প্রধান সড়ক, ঢাকা-১২১৬"
+                            placeholder="e.g., ১২৩, প্রধান সড়ক, ঢাকা-১২১৬"
                             onChange={(e) => setCompanyAddress(e.target.value)} 
                         />
                     </div>
+                    <div className="grid md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="companyPhone">কোম্পানির ফোন নম্বর</Label>
+                            <Input 
+                                id="companyPhone" 
+                                value={companyPhone}
+                                placeholder="e.g., +8801234567890"
+                                onChange={(e) => setCompanyPhone(e.target.value)} 
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="companyEmail">কোম্পানির ইমেইল</Label>
+                            <Input 
+                                id="companyEmail" 
+                                type="email"
+                                value={companyEmail}
+                                placeholder="e.g., contact@example.com"
+                                onChange={(e) => setCompanyEmail(e.target.value)} 
+                            />
+                        </div>
+                    </div>
+                    <Separator />
                     <div className="space-y-2">
                         <Label htmlFor="logoUrl">ইউজার প্যানেল লোগো URL</Label>
                         <Input 
@@ -167,5 +195,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-    
