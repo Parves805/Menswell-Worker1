@@ -78,11 +78,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings]);
 
-  const handleLogout = () => {
+  const handleLogout = React.useCallback(() => {
     if (auth) {
-      auth.signOut();
+      auth.signOut().then(() => router.replace('/'));
     }
-  };
+  }, [auth, router]);
 
   React.useEffect(() => {
     if (isUserLoading) return; // Wait until user state is loaded
@@ -94,9 +94,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       // If the user is an admin, they should not be in the user panel.
       // Log them out and redirect to the admin login page.
       handleLogout();
-      router.replace('/admin/login');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, router, handleLogout]);
 
   if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
     return (

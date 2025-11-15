@@ -33,7 +33,7 @@ import type { NavItem, AppSettings } from '@/lib/types';
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, Sheet, SheetContent } from '@/components/ui/sidebar';
 import { doc } from 'firebase/firestore';
 
 
@@ -115,7 +115,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   
   return (
     <SidebarProvider>
-    <Sidebar collapsible="icon" className="bg-card border-r">
+    <Sidebar collapsible="icon" className="hidden lg:flex">
         <SidebarHeader>
              {(companyLogo || companyName) && (
                  <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
@@ -147,7 +147,45 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     </Sidebar>
     <SidebarInset>
          <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <SidebarTrigger className="sm:hidden" />
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button size="icon" variant="outline" className="lg:hidden">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-panel-left"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="9" x2="9" y1="3" y2="21"/></svg>
+                        <span className="sr-only">Toggle Menu</span>
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="bg-primary text-primary-foreground lg:hidden">
+                    <SidebarHeader>
+                        {(companyLogo || companyName) && (
+                            <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
+                                <Link href="/admin/dashboard" className="flex items-center gap-2">
+                                    {companyLogo && <div className="size-8 relative">{companyLogo}</div>}
+                                    {companyName && <span className="text-primary-foreground">{companyName}</span>}
+                                </Link>
+                            </Button>
+                        )}
+                    </SidebarHeader>
+                    <SidebarContent>
+                        <SidebarMenu>
+                             {mainNavItems.map((item) => (
+                                <SidebarMenuItem key={item.href}>
+                                     <SidebarMenuButton
+                                        asChild
+                                        isActive={pathname.startsWith(item.href)}
+                                        tooltip={item.title}
+                                        className="text-primary-foreground/80 hover:text-primary-foreground data-[active=true]:bg-primary-foreground/10 data-[active=true]:text-primary-foreground"
+                                     >
+                                        <Link href={item.href}>
+                                            {item.icon}
+                                            <span>{item.title}</span>
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            ))}
+                        </SidebarMenu>
+                    </SidebarContent>
+                  </SheetContent>
+                </Sheet>
                 
                 <div className="ml-auto flex items-center gap-2">
                     <DropdownMenu>
