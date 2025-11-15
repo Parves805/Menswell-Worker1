@@ -41,6 +41,7 @@ import type { NavItem } from '@/lib/types';
 import { useAuth, useUser } from '@/firebase';
 import { usePathname, useRouter } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
+import { cn } from '@/lib/utils';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -151,7 +152,25 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
       <SidebarInset className="flex flex-col">
         <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background text-foreground px-4 sm:px-6">
           <SidebarTrigger className="flex text-foreground hover:text-foreground md:hidden" />
-          <div className="relative flex-1">
+          <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
+             <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+                <GarmentFlowIcon className="h-6 w-6 text-primary" />
+                <span className="sr-only">{companyName}</span>
+            </Link>
+            {mainNavItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  'text-sm font-medium transition-colors hover:text-primary',
+                  pathname.startsWith(item.href) ? 'text-primary' : 'text-muted-foreground'
+                )}
+              >
+                {item.title}
+              </Link>
+            ))}
+          </nav>
+          <div className="relative flex-1 md:grow-0">
             {/* Search can be added back if needed */}
           </div>
            <Button variant="ghost" size="icon" asChild>
