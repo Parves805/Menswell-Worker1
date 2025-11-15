@@ -132,6 +132,7 @@ export type Expense = {
 
 export type AppSettings = {
     companyName?: string;
+    companyAddress?: string;
     logoUrl?: string;
     adminLogoUrl?: string;
     themeColor?: { h: number, s: number, l: number };
@@ -173,3 +174,5 @@ export type ActivityLog = {
     activityType: string;
     description: string;
 }
+
+    

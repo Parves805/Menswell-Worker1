@@ -24,6 +24,7 @@ export default function SettingsPage() {
     const { data: settings, isLoading } = useDoc<AppSettings>(settingsDocRef);
 
     const [companyName, setCompanyName] = useState('');
+    const [companyAddress, setCompanyAddress] = useState('');
     const [logoUrl, setLogoUrl] = useState('');
     const [adminLogoUrl, setAdminLogoUrl] = useState('');
     const [themeColor, setThemeColor] = useState('#16A34A'); // Hex color
@@ -31,6 +32,7 @@ export default function SettingsPage() {
     useEffect(() => {
         if (settings) {
             setCompanyName(settings.companyName || '');
+            setCompanyAddress(settings.companyAddress || '');
             setLogoUrl(settings.logoUrl || '');
             setAdminLogoUrl(settings.adminLogoUrl || '');
             if (settings.themeColor) {
@@ -48,6 +50,7 @@ export default function SettingsPage() {
 
         const newSettings: AppSettings = {
             companyName,
+            companyAddress,
             logoUrl,
             adminLogoUrl,
             themeColor: hexToHSL(themeColor),
@@ -116,6 +119,15 @@ export default function SettingsPage() {
                             onChange={(e) => setCompanyName(e.target.value)} 
                         />
                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="companyAddress">কোম্পানির ঠিকানা (ঐচ্ছিক)</Label>
+                        <Input 
+                            id="companyAddress" 
+                            value={companyAddress}
+                            placeholder="১২৩, প্রধান সড়ক, ঢাকা-১২১৬"
+                            onChange={(e) => setCompanyAddress(e.target.value)} 
+                        />
+                    </div>
                     <div className="space-y-2">
                         <Label htmlFor="logoUrl">ইউজার প্যানেল লোগো URL</Label>
                         <Input 
@@ -155,3 +167,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
+    

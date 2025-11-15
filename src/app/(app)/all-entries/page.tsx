@@ -59,6 +59,8 @@ export default function AllEntriesPage() {
   const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
   const companyName = settings?.companyName || '';
+  const companyAddress = settings?.companyAddress || '১২৩, প্রধান সড়ক, ঢাকা-১২১৬';
+
 
   const entriesQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -193,8 +195,8 @@ export default function AllEntriesPage() {
     <div className="space-y-6">
        <div ref={printRef} className="p-4 bg-white absolute left-0 top-0 opacity-0 -z-50">
             <div className='text-center mb-4'>
-                <h1 className='text-2xl font-bold'>{companyName || 'গার্মেন্টফ্লো'}</h1>
-                <p className='text-sm'>১২৩, প্রধান সড়ক, ঢাকা-১২১৬</p>
+                <h1 className='text-2xl font-bold'>{companyName}</h1>
+                <p className='text-sm'>{companyAddress}</p>
                 <h2 className='text-xl font-bold mt-2'>সকল কাজের বিস্তারিত হিসাব</h2>
                 <p className='text-sm'>কর্মী: {user?.displayName}</p>
                 <p className='text-sm'>রিপোর্টের তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
@@ -326,5 +328,7 @@ export default function AllEntriesPage() {
     </div>
   );
 }
+
+    
 
     
