@@ -84,18 +84,20 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
       return; 
     }
     
-    // Logic for pages other than login
-    if (pathname !== '/admin/login') {
-        if (!user) {
-            router.replace('/admin/login');
-        } else if (user.email !== ADMIN_EMAIL) {
-            router.replace('/dashboard');
+    if (pathname === '/admin/login') {
+      if (user) {
+        if (user.email === ADMIN_EMAIL) {
+          router.replace('/admin/dashboard');
+        } else {
+          router.replace('/dashboard');
         }
-    }
-    else if (user && user.email === ADMIN_EMAIL) {
-        router.replace('/admin/dashboard');
-    } else if (user && user.email !== ADMIN_EMAIL) {
+      }
+    } else {
+      if (!user) {
+        router.replace('/admin/login');
+      } else if (user.email !== ADMIN_EMAIL) {
         router.replace('/dashboard');
+      }
     }
   }, [user, isUserLoading, pathname, router]);
 
@@ -116,7 +118,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   
   return (
     <SidebarProvider>
-    <Sidebar collapsible="icon" className="hidden lg:flex">
+    <Sidebar collapsible="none" className="hidden lg:flex">
         <SidebarHeader>
              {(companyLogo || companyName) && (
                  <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
