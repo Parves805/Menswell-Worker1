@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import { doc } from 'firebase/firestore';
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AppSettings } from "@/lib/types";
 import { HSLToHex, hexToHSL } from '@/lib/utils';
+import { Separator } from "@/components/ui/separator";
 
 export default function SettingsPage() {
     const { toast } = useToast();
@@ -23,12 +25,14 @@ export default function SettingsPage() {
 
     const [companyName, setCompanyName] = useState('');
     const [logoUrl, setLogoUrl] = useState('');
+    const [adminLogoUrl, setAdminLogoUrl] = useState('');
     const [themeColor, setThemeColor] = useState('#16A34A'); // Hex color
 
     useEffect(() => {
         if (settings) {
             setCompanyName(settings.companyName || '');
             setLogoUrl(settings.logoUrl || '');
+            setAdminLogoUrl(settings.adminLogoUrl || '');
             if (settings.themeColor) {
                 const hex = HSLToHex(settings.themeColor.h, settings.themeColor.s, settings.themeColor.l);
                 setThemeColor(hex);
@@ -45,6 +49,7 @@ export default function SettingsPage() {
         const newSettings: AppSettings = {
             companyName,
             logoUrl,
+            adminLogoUrl,
             themeColor: hexToHSL(themeColor),
         };
 
@@ -112,15 +117,28 @@ export default function SettingsPage() {
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="logoUrl">লোগো URL</Label>
+                        <Label htmlFor="logoUrl">ইউজার প্যানেল লোগো URL</Label>
                         <Input 
                             id="logoUrl" 
                             placeholder="আপনার লোগোর ছবির লিঙ্ক দিন"
                             value={logoUrl}
                             onChange={(e) => setLogoUrl(e.target.value)}
                         />
+                         <p className="text-sm text-muted-foreground">ব্যবহারকারী মোবাইল অ্যাপে এই লোগোটি দেখাবে।</p>
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="adminLogoUrl">অ্যাডমিন প্যানেল লোগো URL</Label>
+                        <Input 
+                            id="adminLogoUrl" 
+                            placeholder="অ্যাডমিন প্যানেলের জন্য লোগোর লিঙ্ক"
+                            value={adminLogoUrl}
+                            onChange={(e) => setAdminLogoUrl(e.target.value)}
+                        />
+                        <p className="text-sm text-muted-foreground">অ্যাডমিন প্যানেলে এই লোগোটি দেখাবে। খালি রাখলে ইউজার প্যানেলের লোগো ব্যবহৃত হবে।</p>
                     </div>
                     
+                    <Separator />
+
                     <div className="space-y-4">
                         <Label>ব্যবহারকারী প্যানেলের থিম রঙ</Label>
                          <GithubPicker

@@ -66,7 +66,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
   
   const companyName = settings?.companyName || '';
-  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={24} height={24} /> : <GarmentFlowIcon className="size-5" />;
+  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={32} height={32} /> : <GarmentFlowIcon className="size-8" />;
 
   React.useEffect(() => {
     if (settings?.themeColor) {
@@ -116,7 +116,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     href="#"
                     className="flex items-center gap-2 text-lg font-semibold"
                     >
-                    <div className="h-6 w-6 relative">{companyLogo}</div>
+                    <div className="h-8 w-8 relative">{companyLogo}</div>
                     <span className="sr-only">{companyName}</span>
                     </Link>
                     {mainNavItems.map((item) => (
@@ -138,8 +138,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
             <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
                 <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-                    <div className="h-6 w-6 relative">{companyLogo}</div>
-                    <span className="text-primary">{companyName}</span>
+                    <div className="h-8 w-8 relative">{companyLogo}</div>
+                    {companyName && <span className="text-primary">{companyName}</span>}
                 </Link>
                 {mainNavItems.map((item) => (
                 <Link

@@ -62,7 +62,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
   
   const companyName = settings?.companyName || '';
-  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={24} height={24} /> : <GarmentFlowIcon className="size-5 text-primary" />;
+  const companyLogo = settings?.adminLogoUrl ? <Image src={settings.adminLogoUrl} alt={companyName} width={32} height={32} /> : settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={32} height={32} /> : <GarmentFlowIcon className="size-8 text-primary" />;
 
 
   React.useEffect(() => {
@@ -102,9 +102,9 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     <Sidebar collapsible="icon" className="bg-card border-r">
         <SidebarHeader>
              <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
-                <Link href="/admin/dashboard">
-                    <div className="size-6 relative">{companyLogo}</div>
-                    <span className="text-primary">{companyName}</span>
+                <Link href="/admin/dashboard" className="flex items-center gap-2">
+                    <div className="size-8 relative">{companyLogo}</div>
+                    {companyName && <span className="text-primary">{companyName}</span>}
                 </Link>
              </Button>
         </SidebarHeader>

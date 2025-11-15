@@ -379,7 +379,7 @@
       ]
     },
     "BonusPayment": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "http://json-schema.org-draft-07/schema#",
       "title": "BonusPayment",
       "type": "object",
       "description": "Represents a bonus payment made to a worker.",
@@ -649,8 +649,13 @@
         },
         "logoUrl": {
           "type": "string",
-          "description": "URL for the company logo.",
+          "description": "URL for the company logo for the user panel.",
           "format": "uri"
+        },
+        "adminLogoUrl": {
+            "type": "string",
+            "description": "URL for the company logo for the admin panel.",
+            "format": "uri"
         },
         "themeColor": {
             "type": "object",
