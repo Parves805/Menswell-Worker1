@@ -9,11 +9,21 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, useUser } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
-import type { Worker } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import type { Worker, Expense } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Wallet, PlusCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -28,6 +38,14 @@ import { DatePicker } from '@/components/DatePicker';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('bn-BD', {
+        style: 'currency',
+        currency: 'BDT',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+    }).format(amount);
+};
 
 function RequestAdvanceDialog({ open, onOpenChange, onRequesAdded }: { open: boolean, onOpenChange: (open: boolean) => void, onRequesAdded: () => void }) {
   const { toast } = useToast();
@@ -140,40 +158,231 @@ function RequestAdvanceDialog({ open, onOpenChange, onRequesAdded }: { open: boo
   );
 }
 
-export default function AdminRequestAdvancePage() {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+function AddExpenseDialog({ isOpen, onOpenChange, onExpenseAdded }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onExpenseAdded: () => void }) {
+    const { toast } = useToast();
+    const firestore = useFirestore();
+    const [date, setDate] = useState<Date | undefined>(new Date());
+    const [description, setDescription] = useState('');
+    const [amount, setAmount] = useState(0);
+    const [category, setCategory] = useState('Other');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!date || !description || amount <= 0 || !firestore) {
+            toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে সকল ঘর পূরণ করুন।' });
+            return;
+        }
+        setIsSubmitting(true);
+
+        const newExpense = {
+            date: date.toISOString(),
+            description,
+            amount,
+            category,
+        };
+
+        try {
+            await addDocumentNonBlocking(collection(firestore, 'expenses'), newExpense);
+            toast({ title: 'খরচ যোগ হয়েছে', description: 'আপনার খরচ সফলভাবে যোগ করা হয়েছে।' });
+            setDate(new Date());
+            setDescription('');
+            setAmount(0);
+            setCategory('Other');
+            onExpenseAdded();
+            onOpenChange(false);
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'ত্রুটি', description: 'খরচ যোগ করতে সমস্যা হয়েছে।' });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>নতুন খরচ যোগ করুন</DialogTitle>
+                    <DialogDescription>ব্যবসার জন্য করা যেকোনো খরচ এখানে রেকর্ড করুন।</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="date">তারিখ</Label>
+                        <DatePicker value={date} onSelect={setDate} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="description">বিবরণ</Label>
+                        <Input id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g., অফিসের জন্য চা নাস্তা" required />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="amount">টাকার পরিমাণ</Label>
+                        <Input id="amount" type="number" value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} required />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="category">ক্যাটাগরি</Label>
+                        <Select onValueChange={setCategory} value={category}>
+                            <SelectTrigger id="category">
+                                <SelectValue placeholder="ক্যাটাগরি নির্বাচন করুন" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Accessories">একসেসোরিজ</SelectItem>
+                                <SelectItem value="Utilities">ইউটিলিটি বিল</SelectItem>
+                                <SelectItem value="Maintenance">মেরামত</SelectItem>
+                                <SelectItem value="Other">অন্যান্য</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit" disabled={isSubmitting}>
+                            {isSubmitting ? 'জমা হচ্ছে...' : 'খরচ যোগ করুন'}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+
+export default function AdminExpensesPage() {
+  const [isAdvanceDialogOpen, setIsAdvanceDialogOpen] = useState(false);
+  const [isExpenseDialogOpen, setIsExpenseDialogOpen] = useState(false);
   const [key, setKey] = useState(0); 
+  const firestore = useFirestore();
 
   const handleRequestAdded = () => {
-    setKey(prev => prev + 1);
+    // This could potentially trigger a re-fetch of requests if they were displayed here
   }
+  
+  const handleExpenseAdded = () => {
+      setKey(prev => prev + 1);
+  }
+
+  const expensesQuery = useMemoFirebase(
+    () => (firestore ? query(collection(firestore, 'expenses'), orderBy('date', 'desc')) : null),
+    [firestore, key]
+  );
+  const { data: expenses, isLoading } = useCollection<Expense>(expensesQuery);
+
+  const { monthlyTotal, grandTotal } = useMemo(() => {
+    if (!expenses) return { monthlyTotal: 0, grandTotal: 0 };
+    const now = new Date();
+    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    
+    let monthly = 0;
+    let grand = 0;
+
+    expenses.forEach(expense => {
+        grand += expense.amount;
+        if (new Date(expense.date) >= firstDayOfMonth) {
+            monthly += expense.amount;
+        }
+    });
+
+    return { monthlyTotal: monthly, grandTotal: grand };
+  }, [expenses]);
 
   return (
     <div className='space-y-6'>
-      <RequestAdvanceDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} onRequesAdded={handleRequestAdded} />
+      <RequestAdvanceDialog open={isAdvanceDialogOpen} onOpenChange={setIsAdvanceDialogOpen} onRequesAdded={handleRequestAdded} />
+      <AddExpenseDialog isOpen={isExpenseDialogOpen} onOpenChange={setIsExpenseDialogOpen} onExpenseAdded={handleExpenseAdded} />
 
        <Card className="w-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Wallet />
-              কর্মীর জন্য অগ্রিম এন্ট্রি
+              খরচ এবং অগ্রিম
             </CardTitle>
             <CardDescription>
-              এখান থেকে আপনি যেকোনো কর্মীর জন্য অগ্রিম টাকার অনুরোধ তৈরি করতে পারবেন। এই অনুরোধগুলো "অ্যাডভান্স অনুরোধ" পৃষ্ঠায় অনুমোদনের জন্য দেখা যাবে।
+              এখান থেকে আপনি কোম্পানির সাধারণ খরচ এবং কর্মীদের জন্য অগ্রিম টাকার অনুরোধ তৈরি করতে পারবেন।
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="grid md:grid-cols-2 gap-6 pt-6">
               <div className="flex flex-col items-center gap-4 text-center p-8 border-2 border-dashed rounded-lg">
-                  
-                  <p className="text-muted-foreground max-w-prose">
-                  একজন কর্মীর পক্ষ থেকে অগ্রিম টাকার অনুরোধ তৈরি করতে নিচের বাটনে ক্লিক করুন।
+                  <h3 className="font-semibold text-lg">অন্যান্য খরচ যোগ করুন</h3>
+                  <p className="text-muted-foreground text-sm">
+                    কোম্পানির সাধারণ খরচ, যেমন একসেসোরিজ ক্রয় বা ইউটিলিটি বিল, এখানে যোগ করুন।
                   </p>
-                  <Button onClick={() => setIsDialogOpen(true)} className='shadow-lg'>
+                  <Button onClick={() => setIsExpenseDialogOpen(true)} variant="outline">
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      খরচ যোগ করুন
+                  </Button>
+              </div>
+               <div className="flex flex-col items-center gap-4 text-center p-8 border-2 border-dashed rounded-lg">
+                  <h3 className="font-semibold text-lg">কর্মীর জন্য অগ্রিম এন্ট্রি</h3>
+                  <p className="text-muted-foreground text-sm">
+                    একজন কর্মীর পক্ষ থেকে অগ্রিম টাকার অনুরোধ তৈরি করতে এই বাটনটি ক্লিক করুন।
+                  </p>
+                  <Button onClick={() => setIsAdvanceDialogOpen(true)} className='shadow-lg'>
                       <PlusCircle className="mr-2 h-4 w-4" />
                       অগ্রিম এন্ট্রি করুন
                   </Button>
               </div>
           </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+            <CardTitle>খরচের তালিকা</CardTitle>
+            <CardDescription>কোম্পানির সকল সাধারণ খরচের হিসাব।</CardDescription>
+            <div className="grid grid-cols-2 gap-4 pt-4">
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardDescription>চলতি মাসের মোট খরচ</CardDescription>
+                        <CardTitle className="text-2xl text-primary">
+                            {isLoading ? <Skeleton className="h-7 w-32" /> : formatCurrency(monthlyTotal)}
+                        </CardTitle>
+                    </CardHeader>
+                </Card>
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardDescription>সর্বমোট খরচ</CardDescription>
+                        <CardTitle className="text-2xl">
+                             {isLoading ? <Skeleton className="h-7 w-36" /> : formatCurrency(grandTotal)}
+                        </CardTitle>
+                    </CardHeader>
+                </Card>
+            </div>
+        </CardHeader>
+        <CardContent>
+            <div className="rounded-md border">
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>তারিখ</TableHead>
+                        <TableHead>বিবরণ</TableHead>
+                        <TableHead>ক্যাটাগরি</TableHead>
+                        <TableHead className="text-right">পরিমাণ</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {isLoading && Array.from({length: 3}).map((_, i) => (
+                        <TableRow key={i}>
+                            <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                            <TableCell><Skeleton className="h-5 w-48" /></TableCell>
+                            <TableCell><Skeleton className="h-6 w-24" /></TableCell>
+                            <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
+                        </TableRow>
+                    ))}
+                    {!isLoading && expenses?.map(item => (
+                        <TableRow key={item.id}>
+                            <TableCell>{new Date(item.date).toLocaleDateString('bn-BD')}</TableCell>
+                            <TableCell className="font-medium">{item.description}</TableCell>
+                            <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
+                            <TableCell className="text-right">{formatCurrency(item.amount)}</TableCell>
+                        </TableRow>
+                    ))}
+                    {!isLoading && (!expenses || expenses.length === 0) && (
+                        <TableRow>
+                            <TableCell colSpan={4} className="h-24 text-center">
+                            কোনো খরচ পাওয়া যায়নি।
+                            </TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+                </Table>
+            </div>
+        </CardContent>
       </Card>
     </div>
   );
