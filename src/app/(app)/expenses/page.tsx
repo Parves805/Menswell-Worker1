@@ -22,7 +22,7 @@ import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, u
 import { collection, query, orderBy, doc } from 'firebase/firestore';
 import type { Expense, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Wallet2, PlusCircle, Download } from 'lucide-react';
+import { Wallet2, PlusCircle, Download, Calendar as CalendarIcon } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
 import {
   Dialog,
@@ -39,6 +39,12 @@ import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import Link from 'next/link';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { bn } from 'date-fns/locale';
 
 
 const formatCurrency = (amount: number) => {
@@ -55,6 +61,8 @@ export default function ExpensesPage() {
   const { user } = useUser();
   const [key, setKey] = useState(0); // To force re-fetch
   const printRef = useRef<HTMLDivElement>(null);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+
 
   const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);

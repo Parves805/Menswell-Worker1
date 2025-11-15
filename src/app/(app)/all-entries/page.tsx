@@ -22,11 +22,18 @@ import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from '@
 import { collection, query, orderBy, doc } from 'firebase/firestore';
 import type { ProductionEntry, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Eye, Scissors, Download } from 'lucide-react';
+import { Eye, Scissors, Download, Calendar as CalendarIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Image from 'next/image';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { bn } from 'date-fns/locale';
+
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -50,6 +57,7 @@ export default function AllEntriesPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const printRef = useRef<HTMLDivElement>(null);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
   const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
@@ -66,6 +74,21 @@ export default function AllEntriesPage() {
   }, [user, firestore]);
 
   const { data: allEntries, isLoading } = useCollection<ProductionEntry>(entriesQuery);
+
+  const filteredEntriesForPdf = useMemo(() => {
+    if (!allEntries) return [];
+    if (!dateRange || !dateRange.from || !dateRange.to) {
+        return allEntries;
+    }
+    const fromDate = dateRange.from;
+    const toDate = dateRange.to;
+    toDate.setHours(23, 59, 59, 999); // Include the whole end day
+
+    return allEntries.filter(entry => {
+        const entryDate = new Date(entry.date);
+        return entryDate >= fromDate && entryDate <= toDate;
+    });
+  }, [allEntries, dateRange]);
   
   const handleDownloadPdf = async () => {
     const element = printRef.current;
@@ -151,14 +174,12 @@ export default function AllEntriesPage() {
   }, [allEntries]);
   
   const totalAllPieces = useMemo(() => {
-    if (!allEntries) return 0;
-    return allEntries.reduce((acc, entry) => acc + entry.pieceCount, 0);
-  }, [allEntries]);
+    return filteredEntriesForPdf.reduce((acc, entry) => acc + entry.pieceCount, 0);
+  }, [filteredEntriesForPdf]);
 
   const totalAllEarnings = useMemo(() => {
-    if (!allEntries) return 0;
-    return allEntries.reduce((acc, entry) => acc + entry.total, 0);
-  }, [allEntries]);
+    return filteredEntriesForPdf.reduce((acc, entry) => acc + entry.total, 0);
+  }, [filteredEntriesForPdf]);
 
 
   if (isLoading) {
@@ -194,7 +215,11 @@ export default function AllEntriesPage() {
                 <p className='text-sm'>{companyAddress}</p>
                 <h2 className='text-xl font-bold mt-2'>সকল কাজের বিস্তারিত হিসাব</h2>
                 <p className='text-sm'>কর্মী: {user?.displayName}</p>
-                <p className='text-sm'>রিপোর্টের তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
+                {dateRange?.from && dateRange?.to ? (
+                    <p className='text-sm'>রিপোর্টের সময়কাল: {format(dateRange.from, "d MMM, yyyy", { locale: bn })} - {format(dateRange.to, "d MMM, yyyy", { locale: bn })}</p>
+                ) : (
+                    <p className='text-sm'>রিপোর্টের তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
+                )}
             </div>
             
             <Table>
@@ -208,7 +233,7 @@ export default function AllEntriesPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {allEntries?.map(entry => (
+                    {filteredEntriesForPdf?.map(entry => (
                         <TableRow key={entry.id}>
                             <TableCell>{new Date(entry.date).toLocaleDateString('bn-BD')}</TableCell>
                             <TableCell>{entry.categoryName}</TableCell>
@@ -232,12 +257,51 @@ export default function AllEntriesPage() {
                 <div className="flex flex-col items-center gap-4 text-center">
                     <h1 className="text-2xl font-bold flex items-center gap-2"><Scissors /> সকল কাজের হিসাব</h1>
                     <p className="text-primary-foreground/80 max-w-prose">
-                    আপনার সমস্ত কাজ ক্যাটাগরি অনুযায়ী বিভক্ত করে দেখানো হলো।
+                        আপনার সমস্ত কাজ ক্যাটাগরি অনুযায়ী বিভক্ত করে দেখানো হলো। নির্দিষ্ট তারিখের রিপোর্ট ডাউনলোড করতে তারিখ নির্বাচন করুন।
                     </p>
-                    <Button onClick={handleDownloadPdf} variant="secondary" className='shadow-lg'>
-                        <Download className="mr-2 h-4 w-4" />
-                        PDF ডাউনলোড করুন
-                    </Button>
+                    <div className='flex flex-col sm:flex-row gap-2 items-center'>
+                         <Popover>
+                            <PopoverTrigger asChild>
+                            <Button
+                                id="date"
+                                variant={"secondary"}
+                                className={cn(
+                                "w-[300px] justify-start text-left font-normal shadow-lg",
+                                !dateRange && "text-muted-foreground"
+                                )}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {dateRange?.from ? (
+                                dateRange.to ? (
+                                    <>
+                                    {format(dateRange.from, "LLL dd, y", { locale: bn })} -{' '}
+                                    {format(dateRange.to, "LLL dd, y", { locale: bn })}
+                                    </>
+                                ) : (
+                                    format(dateRange.from, "LLL dd, y", { locale: bn })
+                                )
+                                ) : (
+                                <span>একটি তারিখ পরিসর বাছুন</span>
+                                )}
+                            </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="center">
+                            <Calendar
+                                initialFocus
+                                mode="range"
+                                defaultMonth={dateRange?.from}
+                                selected={dateRange}
+                                onSelect={setDateRange}
+                                numberOfMonths={2}
+                                locale={bn}
+                            />
+                            </PopoverContent>
+                        </Popover>
+                        <Button onClick={handleDownloadPdf} variant="secondary" className='shadow-lg'>
+                            <Download className="mr-2 h-4 w-4" />
+                            PDF ডাউনলোড করুন
+                        </Button>
+                    </div>
                 </div>
             </CardContent>
         </Card>
