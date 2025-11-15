@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,13 +21,13 @@ export default function SettingsPage() {
     const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
     const { data: settings, isLoading } = useDoc<AppSettings>(settingsDocRef);
 
-    const [companyName, setCompanyName] = useState('গার্মেন্টফ্লো');
+    const [companyName, setCompanyName] = useState('');
     const [logoUrl, setLogoUrl] = useState('');
     const [themeColor, setThemeColor] = useState('#16A34A'); // Hex color
 
     useEffect(() => {
         if (settings) {
-            setCompanyName(settings.companyName || 'গার্মেন্টফ্লো');
+            setCompanyName(settings.companyName || '');
             setLogoUrl(settings.logoUrl || '');
             if (settings.themeColor) {
                 const hex = HSLToHex(settings.themeColor.h, settings.themeColor.s, settings.themeColor.l);
@@ -104,10 +103,11 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div className="space-y-2">
-                        <Label htmlFor="companyName">কোম্পানির নাম</Label>
+                        <Label htmlFor="companyName">কোম্পানির নাম (ঐচ্ছিক)</Label>
                         <Input 
                             id="companyName" 
-                            value={companyName} 
+                            value={companyName}
+                            placeholder="গার্মেন্টফ্লো"
                             onChange={(e) => setCompanyName(e.target.value)} 
                         />
                     </div>
