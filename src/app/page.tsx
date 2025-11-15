@@ -121,7 +121,7 @@ export default function LoginPage() {
               <div className="flex justify-between items-center">
                  <Label htmlFor="email">ইমেইল</Label>
                  {rememberedCredential && (
-                    <Button variant="link" size="sm" className="h-auto p-0" onClick={handleForgetCredential}>
+                    <Button variant="link" size="sm" type="button" className="h-auto p-0 text-xs" onClick={handleForgetCredential}>
                       পরিবর্তন করুন
                     </Button>
                  )}
