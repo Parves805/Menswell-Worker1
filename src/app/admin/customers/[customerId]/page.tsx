@@ -23,7 +23,7 @@ import { doc, collection, query, orderBy } from 'firebase/firestore';
 import type { Customer, Sale } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, User, Phone, MapPin, Receipt, PlusCircle } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { AddSaleDialog } from '@/components/admin/AddSaleDialog';
 
 const formatCurrency = (amount: number) => {
@@ -35,8 +35,9 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
-export default function CustomerDetailPage({ params }: { params: { customerId: string } }) {
-  const { customerId } = params;
+export default function CustomerDetailPage() {
+  const params = useParams();
+  const customerId = params.customerId as string;
   const firestore = useFirestore();
   const router = useRouter();
   const [isSaleDialogOpen, setIsSaleDialogOpen] = useState(false);
