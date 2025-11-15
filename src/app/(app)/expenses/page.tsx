@@ -18,9 +18,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, useUser } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
-import type { Expense } from '@/lib/types';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, useUser, useDoc } from '@/firebase';
+import { collection, query, orderBy, doc } from 'firebase/firestore';
+import type { Expense, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Wallet2, PlusCircle, Download, CircleDollarSign } from 'lucide-react';
 import {
@@ -59,6 +59,10 @@ export default function ExpensesPage() {
   const { user } = useUser();
   const [key, setKey] = useState(0); // To force re-fetch
   const printRef = useRef<HTMLDivElement>(null);
+
+  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  const companyName = settings?.companyName || '';
 
   const firstDayOfMonth = useMemo(() => {
     const date = new Date();
@@ -135,7 +139,7 @@ export default function ExpensesPage() {
     <div className="">
       <div ref={printRef} className="p-4 bg-white absolute left-0 top-0 opacity-0 -z-50">
             <div className='text-center mb-2'>
-                <h1 className='text-2xl font-bold'>গার্মেন্টফ্লো</h1>
+                <h1 className='text-2xl font-bold'>{companyName || 'গার্মেন্টফ্লো'}</h1>
                 <p className='text-sm'>১২৩, প্রধান সড়ক, ঢাকা-১২১৬</p>
                 <h2 className='text-xl font-bold mt-2'>খরচের বিস্তারিত হিসাব</h2>
                 <p className='text-sm'>কর্মী: {user?.displayName}</p>
@@ -243,3 +247,5 @@ export default function ExpensesPage() {
     </div>
   );
 }
+
+    
