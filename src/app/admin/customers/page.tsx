@@ -36,6 +36,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -120,6 +121,7 @@ function AddCustomerDialog({ isOpen, onOpenChange, onCustomerAdded }: { isOpen: 
 
 export default function CustomersPage() {
   const firestore = useFirestore();
+  const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [key, setKey] = useState(0);
 
@@ -131,6 +133,10 @@ export default function CustomersPage() {
   
   const handleCustomerAdded = () => {
     setKey(prev => prev + 1);
+  };
+
+  const handleRowClick = (customerId: string) => {
+    router.push(`/admin/customers/${customerId}`);
   };
 
   return (
@@ -177,7 +183,7 @@ export default function CustomersPage() {
                 {!isLoading && customers?.map(customer => {
                     const balance = customer.totalBilled - customer.totalPaid;
                     return (
-                    <TableRow key={customer.id}>
+                    <TableRow key={customer.id} onClick={() => handleRowClick(customer.id)} className="cursor-pointer">
                         <TableCell className="font-medium flex items-center gap-3">
                              <Avatar className="h-9 w-9">
                                 <AvatarImage src={`https://picsum.photos/seed/${customer.id}/40/40`} alt={customer.name} />
