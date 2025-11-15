@@ -14,15 +14,9 @@ import {
   Shapes,
   Wallet,
   CheckSquare,
-  User,
   Image as ImageIcon,
-  PanelLeft,
 } from 'lucide-react';
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,9 +31,8 @@ import { GarmentFlowIcon } from '@/components/icons';
 import type { NavItem } from '@/lib/types';
 import { useAuth, useUser } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
 
 const mainNavItems: NavItem[] = [
   { title: 'ড্যাশবোর্ড', href: '/admin/dashboard', icon: <Home /> },
@@ -94,65 +87,37 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   }
   
   return (
-    <div className="admin-panel flex min-h-screen w-full bg-muted/40">
-        <aside className="hidden h-screen flex-col border-r bg-background sm:flex sticky top-0">
-            <nav className="flex flex-col gap-4 p-4 sm:py-4">
-                 <Link
-                    href="/admin/dashboard"
-                    className="group flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-full md:text-base"
-                    >
-                    <GarmentFlowIcon className="h-4 w-4 transition-all group-hover:scale-110" />
-                    <span>গার্মেন্টফ্লো</span>
+    <SidebarProvider>
+    <Sidebar collapsible="icon" className="bg-card border-r">
+        <SidebarHeader>
+             <Button variant="ghost" size="icon" className="h-10 w-10" asChild>
+                <Link href="/admin/dashboard">
+                    <GarmentFlowIcon className="size-5 text-primary" />
                 </Link>
+             </Button>
+        </SidebarHeader>
+        <SidebarContent>
+            <SidebarMenu>
                 {mainNavItems.map((item) => (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                            'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary',
-                            pathname.startsWith(item.href) && 'bg-muted text-primary'
-                        )}
-                        >
-                        {item.icon}
-                        {item.title}
-                    </Link>
-                ))}
-            </nav>
-        </aside>
-        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14 flex-1">
-             <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <Sheet>
-                    <SheetTrigger asChild>
-                    <Button size="icon" variant="outline" className="sm:hidden">
-                        <PanelLeft className="h-5 w-5" />
-                        <span className="sr-only">নেভিগেশন মেনু</span>
-                    </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="sm:max-w-xs">
-                        <nav className="grid gap-6 text-lg font-medium">
-                            <Link
-                                href="/admin/dashboard"
-                                className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
-                            >
-                                <GarmentFlowIcon className="h-5 w-5 transition-all group-hover:scale-110" />
-                                <span className="sr-only">গার্মেন্টফ্লো</span>
+                    <SidebarMenuItem key={item.href}>
+                         <SidebarMenuButton
+                            asChild
+                            isActive={pathname.startsWith(item.href)}
+                            tooltip={item.title}
+                         >
+                            <Link href={item.href}>
+                                {item.icon}
+                                <span>{item.title}</span>
                             </Link>
-                            {mainNavItems.map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={cn(
-                                        'flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground',
-                                        pathname.startsWith(item.href) && 'text-foreground'
-                                    )}
-                                    >
-                                    {item.icon}
-                                    {item.title}
-                                </Link>
-                            ))}
-                        </nav>
-                    </SheetContent>
-                </Sheet>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                ))}
+            </SidebarMenu>
+        </SidebarContent>
+    </Sidebar>
+    <SidebarInset>
+         <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+                <SidebarTrigger className="sm:hidden" />
                 
                 <div className="ml-auto flex items-center gap-2">
                     <DropdownMenu>
@@ -179,14 +144,16 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
             <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
                 {children}
             </main>
-        </div>
-    </div>
+    </SidebarInset>
+</SidebarProvider>
   );
 }
 
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-      <AdminLayoutContent>{children}</AdminLayoutContent>
+      <div className="admin-panel">
+        <AdminLayoutContent>{children}</AdminLayoutContent>
+      </div>
   )
 }
