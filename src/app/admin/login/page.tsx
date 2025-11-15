@@ -82,15 +82,15 @@ export default function AdminLoginPage() {
   // While checking auth state or if user is already logged in, show loading.
   if (isUserLoading) {
      return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md shadow-lg">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-muted p-4">
+      <Card className="w-full max-w-md shadow-2xl">
         <CardHeader className="items-center text-center">
           <GarmentFlowIcon className="mb-4 h-12 w-12 text-primary" />
           <CardTitle className="text-2xl font-bold">অ্যাডমিন লগ-ইন</CardTitle>
