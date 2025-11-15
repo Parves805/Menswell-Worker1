@@ -85,15 +85,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (isUserLoading) {
       return;
     }
-    // Only redirect if there's no authenticated user at all.
-    // This prevents the conflict with the admin layout.
+    
+    // If no user is logged in, redirect to the main login page.
     if (!user) {
       router.replace('/');
+      return;
     }
+
+    // If the user is the admin, they should not be in the app section.
+    // Redirect them to the admin dashboard.
+    if (user.email === 'mafuz@gmail.com') {
+      router.replace('/admin/dashboard');
+      return;
+    }
+
   }, [isUserLoading, user, router]);
 
   // While user is loading, or if there's no user (before redirect), show a loading screen.
-  if (isUserLoading || !user) {
+  if (isUserLoading || !user || user.email === 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
@@ -102,7 +111,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   // A non-admin user is logged in, show the user layout.
-  // An admin user will be handled by the admin layout, so this will not render for them.
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
