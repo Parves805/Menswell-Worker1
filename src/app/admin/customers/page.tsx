@@ -8,21 +8,14 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter
 } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Customer } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Briefcase, UserPlus } from 'lucide-react';
+import { Briefcase, UserPlus, Phone, MapPin, Receipt, TrendingUp, TrendingDown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Dialog,
@@ -119,9 +112,48 @@ function AddCustomerDialog({ isOpen, onOpenChange, onCustomerAdded }: { isOpen: 
     );
 }
 
+function CustomerCard({ customer }: { customer: Customer }) {
+    const router = useRouter();
+    const balance = customer.totalBilled - customer.totalPaid;
+
+    const handleCardClick = () => {
+        router.push(`/admin/customers/${customer.id}`);
+    };
+
+    return (
+        <Card onClick={handleCardClick} className="flex flex-col cursor-pointer transition-all hover:shadow-lg hover:border-primary">
+            <CardHeader className="flex flex-row items-center gap-4 p-4">
+                <Avatar className="h-12 w-12 border">
+                    <AvatarImage src={`https://picsum.photos/seed/${customer.id}/64/64`} alt={customer.name} />
+                    <AvatarFallback>{customer.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <h3 className="font-semibold text-lg">{customer.name}</h3>
+                    <p className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Phone className="h-3 w-3" /> {customer.contact}
+                    </p>
+                </div>
+            </CardHeader>
+            <CardContent className="p-4 pt-0 space-y-3">
+                 <div className="flex justify-between items-center bg-muted p-2 rounded-md">
+                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"><TrendingUp className="h-4 w-4 text-sky-600"/>মোট বিল</span>
+                    <span className="font-bold text-sm">{formatCurrency(customer.totalBilled)}</span>
+                </div>
+                <div className="flex justify-between items-center bg-muted p-2 rounded-md">
+                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"><TrendingDown className="h-4 w-4 text-green-600"/>মোট পরিশোধ</span>
+                    <span className="font-bold text-sm text-green-600">{formatCurrency(customer.totalPaid)}</span>
+                </div>
+                 <div className="flex justify-between items-center bg-primary/10 p-2 rounded-md">
+                    <span className="text-xs font-medium text-primary flex items-center gap-1.5"><Receipt className="h-4 w-4"/>বর্তমান বকেয়া</span>
+                    <span className="font-bold text-sm text-primary">{formatCurrency(balance)}</span>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function CustomersPage() {
   const firestore = useFirestore();
-  const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [key, setKey] = useState(0);
 
@@ -133,10 +165,6 @@ export default function CustomersPage() {
   
   const handleCustomerAdded = () => {
     setKey(prev => prev + 1);
-  };
-
-  const handleRowClick = (customerId: string) => {
-    router.push(`/admin/customers/${customerId}`);
   };
 
   return (
@@ -158,57 +186,42 @@ export default function CustomersPage() {
                 নতুন কাস্টমার যোগ করুন
             </Button>
         </CardHeader>
-        <CardContent>
-            <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>কাস্টমারের নাম</TableHead>
-                  <TableHead>যোগাযোগ</TableHead>
-                  <TableHead className="text-right">মোট বিল</TableHead>
-                  <TableHead className="text-right">মোট পরিশোধ</TableHead>
-                  <TableHead className="text-right">বকেয়া</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading && Array.from({length: 5}).map((_, i) => (
-                    <TableRow key={i}>
-                        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                        <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
-                        <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
-                        <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
-                    </TableRow>
-                ))}
-                {!isLoading && customers?.map(customer => {
-                    const balance = customer.totalBilled - customer.totalPaid;
-                    return (
-                    <TableRow key={customer.id} onClick={() => handleRowClick(customer.id)} className="cursor-pointer">
-                        <TableCell className="font-medium flex items-center gap-3">
-                             <Avatar className="h-9 w-9">
-                                <AvatarImage src={`https://picsum.photos/seed/${customer.id}/40/40`} alt={customer.name} />
-                                <AvatarFallback>{customer.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <span>{customer.name}</span>
-                        </TableCell>
-                        <TableCell>{customer.contact}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(customer.totalBilled)}</TableCell>
-                        <TableCell className="text-right text-green-600">{formatCurrency(customer.totalPaid)}</TableCell>
-                        <TableCell className="text-right font-semibold text-destructive">{formatCurrency(balance)}</TableCell>
-                    </TableRow>
-                )})}
-                {!isLoading && (!customers || customers.length === 0) && (
-                     <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center">
-                        কোনো কাস্টমার পাওয়া যায়নি।
-                        </TableCell>
-                    </TableRow>
-                )}
-              </TableBody>
-            </Table>
-           </div>
-        </CardContent>
       </Card>
+      
+        {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {Array.from({length: 4}).map((_, i) => (
+                     <Card key={i}>
+                        <CardHeader className="flex flex-row items-center gap-4 p-4">
+                            <Skeleton className="h-12 w-12 rounded-full" />
+                            <div className="space-y-2">
+                                <Skeleton className="h-5 w-32" />
+                                <Skeleton className="h-4 w-24" />
+                            </div>
+                        </CardHeader>
+                        <CardContent className="p-4 pt-0 space-y-2">
+                             <Skeleton className="h-10 w-full" />
+                             <Skeleton className="h-10 w-full" />
+                             <Skeleton className="h-10 w-full" />
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        ) : customers && customers.length > 0 ? (
+             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {customers.map(customer => (
+                    <CustomerCard key={customer.id} customer={customer} />
+                ))}
+            </div>
+        ) : (
+             <Card>
+                <CardContent className="h-48 flex flex-col items-center justify-center text-center">
+                    <Briefcase className="h-12 w-12 text-muted-foreground mb-4"/>
+                    <h3 className="text-lg font-semibold">কোনো কাস্টমার পাওয়া যায়নি</h3>
+                    <p className="text-sm text-muted-foreground">নতুন কাস্টমার যোগ করতে উপরের বাটনে ক্লিক করুন।</p>
+                </CardContent>
+            </Card>
+        )}
     </div>
   );
 }
