@@ -151,7 +151,7 @@ export default function DashboardPage() {
                   <div className="relative aspect-[16/7] w-full">
                     <Image
                       src={image.imageUrl}
-                      alt={image.title}
+                      alt={image.title || image.description || 'স্লাইডার ইমেজ'}
                       fill
                       className="object-cover"
                     />
