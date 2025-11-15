@@ -209,10 +209,10 @@ service cloud.firestore {
     /**
      * @description Rules for the /settings/global document.
      * @path /settings/global
-     * @principle Allows any signed-in user to read, but only admins to write.
+     * @principle Allows any user (including unauthenticated) to read, but only admins to write.
      */
     match /settings/global {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
     
@@ -226,3 +226,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
