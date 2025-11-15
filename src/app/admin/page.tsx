@@ -1,8 +1,11 @@
+
 'use client';
 
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+
+const ADMIN_EMAIL = 'mafuz@gmail.com';
 
 /**
  * This is the root page for the /admin route.
@@ -21,7 +24,7 @@ export default function AdminRootPage() {
 
     if (user) {
       // If a user is logged in, we check if their email matches the admin email.
-      if (user.email === 'mafuz@gmail.com') {
+      if (user.email === ADMIN_EMAIL) {
         // If they are an admin, send them to the dashboard.
         router.replace('/admin/dashboard');
       } else {

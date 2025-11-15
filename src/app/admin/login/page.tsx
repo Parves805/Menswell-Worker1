@@ -33,6 +33,12 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+     if (user && user.email === ADMIN_EMAIL) {
+        router.replace('/admin/dashboard');
+     }
+  }, [user, router]);
+
 
   const handleLogin = (e: FormEvent) => {
     e.preventDefault();
@@ -62,7 +68,6 @@ export default function AdminLoginPage() {
                 title: 'লগ-ইন সফল হয়েছে',
                 description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
             });
-            // onAuthStateChanged in the layout will handle the redirect.
         })
         .catch(error => {
              let description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
@@ -80,8 +85,6 @@ export default function AdminLoginPage() {
         });
   };
   
-  // This check prevents the login page from flashing if the admin is already logged in.
-  // The layout will handle the redirect.
   if (isUserLoading || (user && user.email === ADMIN_EMAIL)) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
@@ -109,6 +112,7 @@ export default function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                 autoComplete="off"
               />
             </div>
             <div className="grid gap-2">
@@ -120,6 +124,7 @@ export default function AdminLoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                   autoComplete="off"
                 />
                  <Button
                   type="button"

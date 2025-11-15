@@ -32,6 +32,13 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (user) {
+        router.replace('/dashboard');
+    }
+  }, [user, router]);
+
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     if (!auth || !email || !password) {
@@ -50,7 +57,6 @@ export default function LoginPage() {
             title: 'লগইন সফল হয়েছে',
             description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
         });
-        // onAuthStateChanged in the layout will handle the redirect
     } catch (error: any) {
         let description = "একটি অজানা ত্রুটি ঘটেছে।";
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
@@ -66,8 +72,6 @@ export default function LoginPage() {
     }
   };
 
-  // This check prevents the login page from flashing if the user is already logged in.
-  // The layout will handle the redirect.
   if (isUserLoading || user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
@@ -96,6 +100,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                autoComplete="off"
               />
             </div>
              <div className="grid gap-2">
@@ -108,6 +113,7 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="off"
                   />
                   <Button
                     type="button"

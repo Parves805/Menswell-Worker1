@@ -54,10 +54,6 @@ const bottomNavItems: NavItem[] = [
     { title: 'অ্যাকাউন্ট', href: '/profile', icon: <User /> },
 ]
 
-// Hardcoded admin email for role checking
-const ADMIN_EMAIL = 'mafuz@gmail.com';
-
-
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -85,11 +81,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [auth, router]);
   
-  if (isUserLoading || !user) {
+  if (isUserLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
       </div>
+    );
+  }
+
+  // If the user is not logged in after the loading state, redirect them to the login page.
+  // This is a failsafe. The primary redirection should happen in the page components.
+  if (!user) {
+    router.replace('/');
+    return (
+        <div className="flex min-h-screen items-center justify-center">
+            <p>লোড হচ্ছে...</p>
+        </div>
     );
   }
 

@@ -54,8 +54,6 @@ const mainNavItems: NavItem[] = [
   { title: 'সেটিংস', href: '/admin/settings', icon: <Settings /> },
 ];
 
-const ADMIN_EMAIL = 'mafuz@gmail.com';
-
 function AdminNav() {
     const pathname = usePathname();
     const firestore = useFirestore();
