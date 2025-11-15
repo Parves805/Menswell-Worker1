@@ -76,11 +76,11 @@ service cloud.firestore {
 
     /**
      * @description Checks if the list query on the workers collection is safe.
-     * Allows listing for admins or for unauthenticated 
+     * Allows listing for any signed-in user (for admin panel) or for unauthenticated 
      * users if they are querying by 'contact' for login purposes.
      */
     function isSafeWorkerList() {
-        return isAdmin() || 
+        return isSignedIn() || 
                (request.auth == null && 
                 request.query.where[0][0] == 'contact' && 
                 request.query.where[0][1] == '==' && 
@@ -222,3 +222,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
