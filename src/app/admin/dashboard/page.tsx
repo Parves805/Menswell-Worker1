@@ -9,7 +9,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, Scissors, CircleDollarSign, Hourglass, Wallet2 } from 'lucide-react';
+import { Users, Scissors, Hourglass, Wallet2 } from 'lucide-react';
+import { TakaIcon } from '@/components/icons';
 import Link from 'next/link';
 import React from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -168,7 +169,7 @@ export default function AdminDashboardPage() {
           <CardHeader className="pb-2">
             <div className="flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-medium">মোট অগ্রিম প্রদান</CardTitle>
-              <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
+              <TakaIcon className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>

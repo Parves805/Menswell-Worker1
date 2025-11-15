@@ -22,7 +22,7 @@ import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebas
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { AdvancePayment } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CircleDollarSign } from 'lucide-react';
+import { TakaIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
@@ -59,7 +59,7 @@ export default function AdvancesPage() {
       <CardHeader className='flex-row justify-between items-center'>
         <div>
             <CardTitle className='flex items-center gap-2'>
-                <CircleDollarSign />
+                <TakaIcon className="h-6 w-6" />
                 অগ্রিম পেমেন্টের ইতিহাস
             </CardTitle>
             <CardDescription>

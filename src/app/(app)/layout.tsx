@@ -10,11 +10,11 @@ import {
   User,
   Wallet2,
   LogOut,
-  CircleDollarSign,
   Scissors,
   Bell,
   PanelLeft,
 } from 'lucide-react';
+import { TakaIcon } from '@/components/icons';
 import {
   Sheet,
   SheetContent,
@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { GarmentFlowIcon } from '@/components/icons';
 import type { NavItem, AppSettings } from '@/lib/types';
 import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { usePathname, useRouter } from 'next/navigation';
@@ -43,7 +42,7 @@ const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
   { title: 'দৈনিক এন্ট্রি', href: '/entry', icon: <PlusSquare /> },
   { title: 'সকল এন্ট্রি', href: '/all-entries', icon: <Scissors /> },
-  { title: 'অগ্রিম', href: '/advances', icon: <CircleDollarSign /> },
+  { title: 'অগ্রিম', href: '/advances', icon: <TakaIcon /> },
   { title: 'চ্যাট', href: '/chat', icon: <MessageCircle /> },
 ];
 

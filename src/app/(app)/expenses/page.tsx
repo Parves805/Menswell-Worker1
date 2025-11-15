@@ -22,7 +22,8 @@ import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, u
 import { collection, query, orderBy, doc } from 'firebase/firestore';
 import type { Expense, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Wallet2, PlusCircle, Download, CircleDollarSign } from 'lucide-react';
+import { Wallet2, PlusCircle, Download } from 'lucide-react';
+import { TakaIcon } from '@/components/icons';
 import {
   Dialog,
   DialogContent,
@@ -180,7 +181,7 @@ export default function ExpensesPage() {
                   <div className='flex gap-2'>
                     <Button asChild variant="secondary" className='shadow-lg'>
                         <Link href="/request-advance">
-                            <CircleDollarSign className="mr-2 h-4 w-4" />
+                            <TakaIcon className="mr-2 h-4 w-4" />
                             টাকার অনুরোধ
                         </Link>
                     </Button>

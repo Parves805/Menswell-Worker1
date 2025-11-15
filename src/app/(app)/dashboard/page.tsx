@@ -9,7 +9,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Scissors, CircleDollarSign, Wallet2 } from 'lucide-react';
+import { Scissors, Wallet2 } from 'lucide-react';
+import { TakaIcon } from '@/components/icons';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -218,7 +219,7 @@ export default function DashboardPage() {
           <Card className="transition-colors group-hover:border-primary">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">বকেয়া অগ্রিম</CardTitle>
-              <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
+              <TakaIcon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
                {isLoadingAdvances ? <Skeleton className="h-7 w-28" /> : (
