@@ -22,12 +22,18 @@ import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase
 import { doc, collection, query, orderBy } from 'firebase/firestore';
 import type { Customer, Sale, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, User, Phone, MapPin, Receipt, PlusCircle, Printer } from 'lucide-react';
+import { ArrowLeft, User, Phone, MapPin, Receipt, PlusCircle, Printer, Download, Calendar as CalendarIcon } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { AddSaleDialog } from '@/components/admin/AddSaleDialog';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { InvoiceTemplate } from '@/components/admin/InvoiceTemplate';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { bn } from 'date-fns/locale';
 
 
 const formatCurrency = (amount: number) => {
@@ -47,6 +53,9 @@ export default function CustomerDetailPage() {
   const [isSaleDialogOpen, setIsSaleDialogOpen] = useState(false);
   const [selectedSaleForInvoice, setSelectedSaleForInvoice] = useState<Sale | null>(null);
   const invoiceRef = useRef<HTMLDivElement>(null);
+  const allSalesRef = useRef<HTMLDivElement>(null);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>();
+
   
   const customerDocRef = useMemoFirebase(
     () => (firestore && customerId ? doc(firestore, 'customers', customerId) : null),
@@ -66,6 +75,22 @@ export default function CustomerDetailPage() {
   const handleSaleAdded = () => {
     // The useDoc and useCollection hooks will automatically update the data
   };
+
+  const filteredSalesForPdf = useMemo(() => {
+    if (!sales) return [];
+    if (!dateRange || !dateRange.from) {
+        return sales;
+    }
+    const fromDate = dateRange.from;
+    const toDate = dateRange.to || new Date(); // If no end date, use today
+    toDate.setHours(23, 59, 59, 999); // Include the whole end day
+
+    return sales.filter(sale => {
+        const saleDate = new Date(sale.date);
+        return saleDate >= fromDate && saleDate <= toDate;
+    });
+  }, [sales, dateRange]);
+
 
   const handleDownloadInvoice = async (sale: Sale) => {
     setSelectedSaleForInvoice(sale);
@@ -98,6 +123,34 @@ export default function CustomerDetailPage() {
         setSelectedSaleForInvoice(null); // Clean up after download
     }, 100);
   }
+
+  const handleDownloadAllSales = async () => {
+    const element = allSalesRef.current;
+    if (!element) return;
+    
+    const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+    });
+
+    const data = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = pdf.internal.pageSize.getHeight();
+    const imgWidth = canvas.width;
+    const imgHeight = canvas.height;
+    const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+    const imgX = (pdfWidth - imgWidth * ratio) / 2;
+    const imgY = 10;
+
+    pdf.addImage(data, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+    pdf.save(`${customer?.name}-সকল-বিক্রয়ের-তালিকা.pdf`);
+  };
+
+  const totalFilteredBilled = useMemo(() => filteredSalesForPdf.reduce((acc, sale) => acc + sale.totalAmount, 0), [filteredSalesForPdf]);
+  const totalFilteredPaid = useMemo(() => filteredSalesForPdf.reduce((acc, sale) => acc + sale.amountPaid, 0), [filteredSalesForPdf]);
+
 
   if (isLoadingCustomer) {
     return (
@@ -134,7 +187,7 @@ export default function CustomerDetailPage() {
         onSaleAdded={handleSaleAdded} 
     />
 
-    {/* Hidden Invoice for PDF Generation */}
+    {/* Hidden Invoice for single PDF Generation */}
     <div className="absolute left-[-9999px] top-0 opacity-100 z-[-100]">
         <div ref={invoiceRef} className="w-[800px] bg-white">
             {selectedSaleForInvoice && customer && (
@@ -144,6 +197,59 @@ export default function CustomerDetailPage() {
                     settings={settings}
                 />
             )}
+        </div>
+    </div>
+    
+    {/* Hidden All Sales Report for PDF Generation */}
+     <div className="absolute left-[-9999px] top-0 opacity-100 z-[-100]">
+        <div ref={allSalesRef} className="w-[800px] bg-white p-10">
+           <div className='text-center mb-8'>
+                <h1 className='text-2xl font-bold'>{settings?.companyName || 'GarmentFlow'}</h1>
+                <p className='text-sm'>{settings?.companyAddress}</p>
+                <h2 className='text-xl font-bold mt-4'>সকল বিক্রয়ের তালিকা</h2>
+                <p className='text-sm font-semibold'>কাস্টমার: {customer.name}</p>
+                 {dateRange?.from ? (
+                    <p className='text-sm'>রিপোর্টের সময়কাল: {format(dateRange.from, "d MMM, yyyy", { locale: bn })} - {format(dateRange.to || new Date(), "d MMM, yyyy", { locale: bn })}</p>
+                ) : (
+                    <p className='text-sm'>রিপোর্টের তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
+                )}
+            </div>
+            <Table>
+                <TableHeader>
+                    <TableRow className='bg-muted'>
+                        <TableHead>তারিখ</TableHead>
+                        <TableHead className="text-right">মোট বিল</TableHead>
+                        <TableHead className="text-right">পরিশোধ</TableHead>
+                        <TableHead className="text-right">বকেয়া</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {filteredSalesForPdf?.map(sale => (
+                        <TableRow key={sale.id}>
+                            <TableCell>{new Date(sale.date).toLocaleDateString('bn-BD')}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(sale.totalAmount)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(sale.amountPaid)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(sale.totalAmount - sale.amountPaid)}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+            <div className="flex justify-end mt-6">
+                <div className="w-full max-w-xs space-y-2">
+                    <div className="flex justify-between font-medium">
+                        <span>সর্বমোট বিল:</span>
+                        <span>{formatCurrency(totalFilteredBilled)}</span>
+                    </div>
+                     <div className="flex justify-between font-medium">
+                        <span>সর্বমোট পরিশোধ:</span>
+                        <span className='text-green-600'>{formatCurrency(totalFilteredPaid)}</span>
+                    </div>
+                     <div className="flex justify-between font-bold text-lg border-t pt-2 mt-2">
+                        <span>চূড়ান্ত বকেয়া:</span>
+                        <span className='text-destructive'>{formatCurrency(totalFilteredBilled - totalFilteredPaid)}</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -212,8 +318,55 @@ export default function CustomerDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>বিক্রির তালিকা</CardTitle>
-          <CardDescription>এই কাস্টমারের কাছে করা সকল বিক্রির হিসাব।</CardDescription>
+            <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4'>
+                <div>
+                    <CardTitle>বিক্রির তালিকা</CardTitle>
+                    <CardDescription>এই কাস্টমারের কাছে করা সকল বিক্রির হিসাব।</CardDescription>
+                </div>
+                <div className='flex items-center gap-2'>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            id="date"
+                            variant={"outline"}
+                            className={cn(
+                            "w-[260px] justify-start text-left font-normal",
+                            !dateRange && "text-muted-foreground"
+                            )}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {dateRange?.from ? (
+                            dateRange.to ? (
+                                <>
+                                {format(dateRange.from, "LLL dd, y", { locale: bn })} -{' '}
+                                {format(dateRange.to, "LLL dd, y", { locale: bn })}
+                                </>
+                            ) : (
+                                format(dateRange.from, "LLL dd, y", { locale: bn })
+                            )
+                            ) : (
+                            <span>একটি তারিখ পরিসর বাছুন</span>
+                            )}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={dateRange?.from}
+                            selected={dateRange}
+                            onSelect={setDateRange}
+                            numberOfMonths={2}
+                            locale={bn}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                    <Button onClick={handleDownloadAllSales}>
+                        <Download className="mr-2 h-4 w-4" />
+                        সব ডাউনলোড করুন
+                    </Button>
+                </div>
+            </div>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
