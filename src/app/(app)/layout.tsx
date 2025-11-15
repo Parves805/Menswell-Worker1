@@ -54,6 +54,10 @@ const bottomNavItems: NavItem[] = [
     { title: 'অ্যাকাউন্ট', href: '/profile', icon: <User /> },
 ]
 
+// Hardcoded admin email for role checking
+const ADMIN_EMAIL = 'admin@garmentflow.com';
+
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -74,19 +78,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings]);
 
-  React.useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.replace('/');
-    }
-  }, [user, isUserLoading, router]);
-
   const handleLogout = () => {
     if (auth) {
       auth.signOut();
     }
   };
 
-  if (isUserLoading || !user) {
+  React.useEffect(() => {
+    if (isUserLoading) return; // Wait until user state is loaded
+
+    if (!user) {
+      // If not logged in, redirect to the main login page
+      router.replace('/');
+    } else if (user.email === ADMIN_EMAIL) {
+      // If the user is an admin, they should not be in the user panel.
+      // Log them out and redirect to the admin login page.
+      handleLogout();
+      router.replace('/admin/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
@@ -109,15 +121,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     <span className="sr-only">Toggle navigation menu</span>
                 </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="md:hidden">
+                <SheetContent side="left" className="md:hidden bg-primary text-primary-foreground">
                 <nav className="grid gap-6 text-lg font-medium">
                     {(companyLogo || companyName) && (
                         <Link
                             href="/dashboard"
                             className="flex items-center gap-2 text-lg font-semibold"
                         >
-                            {companyLogo && <div className="h-8 w-8 relative">{companyLogo}</div>}
-                            <span className="sr-only">{companyName}</span>
+                            {companyLogo && <div className="h-8 w-8 relative bg-white rounded-full p-1">{companyLogo}</div>}
+                            <span className="">{companyName}</span>
                         </Link>
                     )}
                     {mainNavItems.map((item) => (
@@ -125,8 +137,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                             key={item.href}
                             href={item.href}
                             className={cn(
-                            'flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground',
-                            pathname.startsWith(item.href) ? 'text-foreground' : ''
+                            'flex items-center gap-4 px-2.5 text-primary-foreground/80 hover:text-primary-foreground',
+                            pathname.startsWith(item.href) ? 'text-primary-foreground font-semibold' : ''
                             )}
                         >
                             {item.icon}

@@ -52,6 +52,9 @@ const mainNavItems: NavItem[] = [
   { title: 'সেটিংস', href: '/admin/settings', icon: <Settings /> },
 ];
 
+// Hardcoded admin email for role checking
+const ADMIN_EMAIL = 'admin@garmentflow.com';
+
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -67,31 +70,42 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const companyLogo = companyLogoUrl ? <Image src={companyLogoUrl} alt={companyName || 'Company Logo'} width={32} height={32} /> : null;
 
 
+  const handleLogout = React.useCallback(() => {
+    if (auth) {
+      auth.signOut().then(() => router.replace('/admin/login'));
+    }
+  }, [auth, router]);
+
   React.useEffect(() => {
     if (isUserLoading) {
       return; 
     }
-    if (!user && pathname !== '/admin/login') {
-      router.replace('/admin/login');
-    } else if (user && pathname === '/admin/login') {
-      router.replace('/admin/dashboard');
+    
+    // Logic for pages other than login
+    if (pathname !== '/admin/login') {
+        if (!user) {
+            // Not logged in, redirect to login
+            router.replace('/admin/login');
+        } else if (user.email !== ADMIN_EMAIL) {
+            // Logged in, but not an admin. Log them out and redirect.
+            handleLogout();
+        }
     }
-  }, [user, isUserLoading, pathname, router]);
-
-
-  const handleLogout = () => {
-    if (auth) {
-      auth.signOut().then(() => router.push('/admin/login'));
+    // Logic for the login page itself
+    else if (user && user.email === ADMIN_EMAIL) {
+        // If user is already logged in as admin and is on the login page, redirect to dashboard
+        router.replace('/admin/dashboard');
     }
-  };
+  }, [user, isUserLoading, pathname, router, handleLogout]);
+
 
   // The login page manages its own state and doesn't need the full layout.
   if (pathname === '/admin/login') {
     return <>{children}</>;
   }
 
-  // For all other pages, show a loading screen until auth state is confirmed.
-  if (isUserLoading || !user) {
+  // For all other pages, show a loading screen until auth state is confirmed and role is verified.
+  if (isUserLoading || !user || user.email !== ADMIN_EMAIL) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -174,5 +188,3 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
   )
 }
-
-    

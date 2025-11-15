@@ -23,8 +23,8 @@
  * Key Security Decisions:
  * - Workers can only read and write their own profile and related data (including notifications).
  * - Workers can create chat messages in their own chat path.
- * - Admins (identified by being signed in to the admin panel) have broad read/write access.
- * - Listing other worker's data is allowed for any signed-in user for the admin panel.
+ * - Admins (identified by having a specific email) have broad read/write access.
+ * - Listing other worker's data is allowed for admins.
  * - Categories, Slider Images and Settings are readable by any signed-in user, but only writable by admins.
  * - Production/Advance Entry Requests can be created by the worker who owns it. Admins can read/write all requests.
  * - Sent Notifications are only readable and writable by admins.
@@ -45,16 +45,14 @@ service cloud.firestore {
     }
     
     /**
-     * @description Checks if the user is an admin. For this app, any signed-in user
-     * on the admin panel is considered an admin.
+     * @description Checks if the user is an admin by verifying their email.
      */
     function isAdmin() {
-      return isSignedIn();
+      return isSignedIn() && request.auth.token.email == 'admin@garmentflow.com';
     }
 
     /**
      * @description Checks if the authenticated user's ID matches the provided userId.
-     * @param {string} userId - The user ID to compare against the authenticated user's ID.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
@@ -78,13 +76,11 @@ service cloud.firestore {
 
     /**
      * @description Checks if the list query on the workers collection is safe.
-     * Allows listing for any signed-in user (for admin panel) or for unauthenticated 
+     * Allows listing for admins or for unauthenticated 
      * users if they are querying by 'contact' for login purposes.
      */
     function isSafeWorkerList() {
-        // Allow if any signed-in user is listing (for admin panel)
-        // OR it's an unauthenticated, specific, limited query by contact number for login.
-        return isSignedIn() || 
+        return isAdmin() || 
                (request.auth == null && 
                 request.query.where[0][0] == 'contact' && 
                 request.query.where[0][1] == '==' && 
@@ -159,8 +155,8 @@ service cloud.firestore {
       // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
       
-      // Any signed-in user (effectively an admin on the admin panel) can list all requests.
-      allow list: if isSignedIn();
+      // Admins can list all requests.
+      allow list: if isAdmin();
       
       // Admins can update (approve/reject) any request.
       // Workers cannot update their own requests.
@@ -179,8 +175,8 @@ service cloud.firestore {
       allow create: if isOwner(request.resource.data.workerId);
       // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
-      // Any signed-in user (admin panel) can list all requests.
-      allow list: if isSignedIn();
+      // Admins can list all requests.
+      allow list: if isAdmin();
       // Admins can update (approve/reject) any request.
       allow update: if isAdmin();
       // Admins can delete requests.
@@ -226,5 +222,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
