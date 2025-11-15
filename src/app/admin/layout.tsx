@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   User,
   PanelLeft,
+  Hourglass,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -44,7 +45,7 @@ const mainNavItems: NavItem[] = [
   { title: 'উৎপাদন', href: '/admin/production', icon: <Scissors /> },
   { title: 'উৎপাদন অনুরোধ', href: '/admin/production-requests', icon: <CheckSquare /> },
   { title: 'অ্যাডভান্স অনুরোধ', href: '/admin/advance-requests', icon: <Wallet /> },
-  { title: 'কর্মীর অগ্রিম', href: '/admin/expenses', icon: <Wallet /> },
+  { title: 'কর্মীর অগ্রিম', href: '/admin/expenses', icon: <Hourglass /> },
   { title: 'ক্যাটাগরি', href: '/admin/categories', icon: <Shapes /> },
   { title: 'স্লাইডার', href: '/admin/slider', icon: <ImageIcon /> },
   { title: 'চ্যাট', href: '/admin/chat', icon: <MessageSquare /> },
@@ -58,6 +59,8 @@ const ADMIN_EMAIL = 'mafuz@gmail.com';
 function AdminNav() {
     const pathname = usePathname();
     const firestore = useFirestore();
+    const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+
 
     const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
     const { data: settings } = useDoc<AppSettings>(settingsDocRef);
@@ -69,6 +72,7 @@ function AdminNav() {
         <nav className="flex flex-col gap-2 p-4 text-lg font-medium">
             <Link
                 href="/admin/dashboard"
+                onClick={() => setIsSheetOpen(false)}
                 className="flex items-center gap-3 text-lg font-semibold mb-4 border-b pb-4 text-primary"
             >
                 {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
@@ -78,6 +82,7 @@ function AdminNav() {
                 <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => setIsSheetOpen(false)}
                     className={cn(
                         'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:text-primary',
                         pathname.startsWith(item.href) && 'bg-muted text-primary font-semibold'
@@ -146,7 +151,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col p-0">
+            <SheetContent side="left" className="flex flex-col p-0 bg-primary text-primary-foreground">
                <AdminNav />
             </SheetContent>
           </Sheet>
