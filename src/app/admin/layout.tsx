@@ -34,7 +34,7 @@ import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/fireb
 import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { doc } from 'firebase/firestore';
 
 
@@ -62,6 +62,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const firestore = useFirestore();
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+
 
   const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
@@ -85,17 +87,15 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     // Logic for pages other than login
     if (pathname !== '/admin/login') {
         if (!user) {
-            // Not logged in, redirect to login
             router.replace('/admin/login');
         } else if (user.email !== ADMIN_EMAIL) {
-            // Logged in, but not an admin. Log them out and redirect.
-            handleLogout();
+            router.replace('/dashboard');
         }
     }
-    // Logic for the login page itself
     else if (user && user.email === ADMIN_EMAIL) {
-        // If user is already logged in as admin and is on the login page, redirect to dashboard
         router.replace('/admin/dashboard');
+    } else if (user && user.email !== ADMIN_EMAIL) {
+        router.replace('/dashboard');
     }
   }, [user, isUserLoading, pathname, router, handleLogout]);
 
@@ -148,43 +148,39 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     </Sidebar>
     <SidebarInset>
          <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-                <Sheet>
+                <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                   <SheetTrigger asChild>
                     <Button size="icon" variant="outline" className="lg:hidden">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-panel-left"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="9" x2="9" y1="3" y2="21"/></svg>
                         <span className="sr-only">Toggle Menu</span>
                     </Button>
                   </SheetTrigger>
-                  <SheetContent side="left" className="bg-primary text-primary-foreground lg:hidden">
-                    <SidebarHeader>
+                  <SheetContent side="left" className="bg-primary text-primary-foreground lg:hidden p-0">
+                    <nav className="grid gap-2 text-lg font-medium p-4">
                         {(companyLogo || companyName) && (
-                            <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
-                                <Link href="/admin/dashboard" className="flex items-center gap-2">
-                                    {companyLogo && <div className="size-8 relative">{companyLogo}</div>}
-                                    {companyName && <span className="text-primary-foreground">{companyName}</span>}
-                                </Link>
-                            </Button>
+                            <Link 
+                                href="/admin/dashboard"
+                                onClick={() => setIsSheetOpen(false)}
+                                className="flex items-center gap-2 text-lg font-semibold mb-4 border-b border-primary-foreground/20 pb-4">
+                                {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
+                                {companyName && <span className="text-primary-foreground">{companyName}</span>}
+                            </Link>
                         )}
-                    </SidebarHeader>
-                    <SidebarContent>
-                        <SidebarMenu>
-                             {mainNavItems.map((item) => (
-                                <SidebarMenuItem key={item.href}>
-                                     <SidebarMenuButton
-                                        asChild
-                                        isActive={pathname.startsWith(item.href)}
-                                        tooltip={item.title}
-                                        className="text-primary-foreground/80 hover:text-primary-foreground data-[active=true]:bg-primary-foreground/10 data-[active=true]:text-primary-foreground"
-                                     >
-                                        <Link href={item.href}>
-                                            {item.icon}
-                                            <span>{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            ))}
-                        </SidebarMenu>
-                    </SidebarContent>
+                        {mainNavItems.map((item) => (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setIsSheetOpen(false)}
+                                className={cn(
+                                    'flex items-center gap-4 rounded-lg px-3 py-2 text-primary-foreground/80 transition-colors hover:text-primary-foreground hover:bg-primary-foreground/10',
+                                    pathname.startsWith(item.href) && 'bg-primary-foreground/10 text-primary-foreground font-semibold'
+                                )}
+                            >
+                                {item.icon}
+                                {item.title}
+                            </Link>
+                        ))}
+                    </nav>
                   </SheetContent>
                 </Sheet>
                 

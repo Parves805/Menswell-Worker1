@@ -64,6 +64,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const firestore = useFirestore();
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
 
   const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
@@ -85,17 +86,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [auth, router]);
 
   React.useEffect(() => {
-    if (isUserLoading) return; // Wait until user state is loaded
+    if (isUserLoading) return;
 
     if (!user) {
-      // If not logged in, redirect to the main login page
       router.replace('/');
     } else if (user.email === ADMIN_EMAIL) {
-      // If the user is an admin, they should not be in the user panel.
-      // Log them out and redirect to the admin login page.
-      handleLogout();
+        router.replace('/admin/dashboard');
     }
-  }, [user, isUserLoading, router, handleLogout]);
+  }, [user, isUserLoading, router]);
 
   if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
     return (
@@ -109,7 +107,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
           <div className="flex items-center gap-4">
-            <Sheet>
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                 <SheetTrigger asChild>
                 <Button
                     variant="outline"
@@ -120,12 +118,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     <span className="sr-only">Toggle navigation menu</span>
                 </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="md:hidden bg-primary text-primary-foreground">
-                <nav className="grid gap-6 text-lg font-medium">
+                <SheetContent side="left" className="md:hidden bg-primary text-primary-foreground p-0">
+                <nav className="grid gap-2 p-4 text-lg font-medium">
                     {(companyLogo || companyName) && (
                         <Link
                             href="/dashboard"
-                            className="flex items-center gap-2 text-lg font-semibold"
+                             onClick={() => setIsSheetOpen(false)}
+                            className="flex items-center gap-2 text-lg font-semibold mb-4 border-b border-primary-foreground/20 pb-4"
                         >
                             {companyLogo && <div className="h-8 w-8 relative bg-white rounded-full p-1">{companyLogo}</div>}
                             <span className="">{companyName}</span>
@@ -135,9 +134,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={() => setIsSheetOpen(false)}
                             className={cn(
-                            'flex items-center gap-4 px-2.5 text-primary-foreground/80 hover:text-primary-foreground',
-                            pathname.startsWith(item.href) ? 'text-primary-foreground font-semibold' : ''
+                            'flex items-center gap-4 rounded-lg px-3 py-2 text-primary-foreground/80 transition-colors hover:text-primary-foreground hover:bg-primary-foreground/10',
+                            pathname.startsWith(item.href) ? 'bg-primary-foreground/10 text-primary-foreground font-semibold' : ''
                             )}
                         >
                             {item.icon}
