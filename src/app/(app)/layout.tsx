@@ -83,10 +83,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   
    React.useEffect(() => {
     if (isUserLoading) {
-      return; // Wait for the auth state to be determined
+      return;
     }
-
-    // If auth state is determined and there's no user, redirect to login
     if (!user) {
       router.replace('/');
     }
