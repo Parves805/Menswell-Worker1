@@ -18,12 +18,24 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import type { Customer } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Briefcase, UserPlus } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -34,17 +46,96 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
+function AddCustomerDialog({ isOpen, onOpenChange, onCustomerAdded }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onCustomerAdded: () => void }) {
+    const { toast } = useToast();
+    const firestore = useFirestore();
+    const [name, setName] = useState('');
+    const [contact, setContact] = useState('');
+    const [address, setAddress] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!name || !contact || !address || !firestore) {
+            toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে সকল ঘর পূরণ করুন।' });
+            return;
+        }
+        setIsSubmitting(true);
+
+        const newCustomer = {
+            name,
+            contact,
+            address,
+            totalBilled: 0,
+            totalPaid: 0,
+        };
+
+        try {
+            await addDocumentNonBlocking(collection(firestore, 'customers'), newCustomer);
+            toast({ title: 'কাস্টমার যোগ হয়েছে', description: `${name} সফলভাবে যোগ করা হয়েছে।` });
+            setName('');
+            setContact('');
+            setAddress('');
+            onCustomerAdded();
+            onOpenChange(false);
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'ত্রুটি', description: 'কাস্টমার যোগ করতে সমস্যা হয়েছে।' });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>নতুন কাস্টমার যোগ করুন</DialogTitle>
+                    <DialogDescription>
+                        একটি নতুন কাস্টমারের তথ্য যোগ করুন।
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">কাস্টমারের নাম</Label>
+                        <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="contact">যোগাযোগ</Label>
+                        <Input id="contact" value={contact} onChange={(e) => setContact(e.target.value)} required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="address">ঠিকানা</Label>
+                        <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} required />
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit" disabled={isSubmitting}>
+                            {isSubmitting ? 'যোগ করা হচ্ছে...' : 'কাস্টমার যোগ করুন'}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export default function CustomersPage() {
   const firestore = useFirestore();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [key, setKey] = useState(0);
 
   const customersQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'customers'), orderBy('name', 'asc')) : null),
-    [firestore]
+    [firestore, key]
   );
   const { data: customers, isLoading } = useCollection<Customer>(customersQuery);
+  
+  const handleCustomerAdded = () => {
+    setKey(prev => prev + 1);
+  };
 
   return (
     <div className='space-y-6'>
+       <AddCustomerDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} onCustomerAdded={handleCustomerAdded} />
       <Card>
         <CardHeader className="flex-row justify-between items-center">
             <div>
@@ -56,7 +147,7 @@ export default function CustomersPage() {
                     আপনার সকল কাস্টমারের তালিকা এবং তাদের বকেয়ার হিসাব দেখুন।
                 </CardDescription>
             </div>
-            <Button>
+             <Button onClick={() => setIsDialogOpen(true)}>
                 <UserPlus className="mr-2 h-4 w-4" />
                 নতুন কাস্টমার যোগ করুন
             </Button>
