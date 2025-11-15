@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { GarmentFlowIcon } from '@/components/icons';
-import { useAuth, useUser, getUserByPhoneNumber, useFirestore, initiateEmailSignIn } from '@/firebase';
+import { useAuth, useUser, initiateEmailSignIn } from '@/firebase';
 import { FormEvent, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
@@ -24,12 +24,13 @@ const USER_CREDENTIAL_KEY = 'garmentflow_user_credential';
 
 export default function LoginPage() {
   const auth = useAuth();
-  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
 
-  const [credential, setCredential] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rememberedCredential, setRememberedCredential] = useState<string | null>(null);
 
@@ -37,7 +38,7 @@ export default function LoginPage() {
     const savedCredential = localStorage.getItem(USER_CREDENTIAL_KEY);
     if (savedCredential) {
       setRememberedCredential(savedCredential);
-      setCredential(savedCredential);
+      setEmail(savedCredential);
     }
   }, []);
 
@@ -45,7 +46,7 @@ export default function LoginPage() {
     if (!isUserLoading && user) {
         // Save credential on successful login
         const savedCredential = localStorage.getItem(USER_CREDENTIAL_KEY);
-        const userIdentifier = user.phoneNumber || user.email;
+        const userIdentifier = user.email;
         if (userIdentifier && userIdentifier !== savedCredential) {
             localStorage.setItem(USER_CREDENTIAL_KEY, userIdentifier);
         }
@@ -56,52 +57,40 @@ export default function LoginPage() {
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!auth || !firestore || !credential) {
+    if (!auth || !email || !password) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
-        description: 'অনুগ্রহ করে আপনার মোবাইল নম্বর দিন।',
+        description: 'অনুগ্রহ করে আপনার ইমেইল এবং পাসওয়ার্ড দিন।',
       });
       return;
     }
     setIsSubmitting(true);
 
-    let emailToLogin = '';
-
-    try {
-      const worker = await getUserByPhoneNumber(firestore, credential);
-      if (worker && 'email' in worker && typeof worker.email === 'string') {
-        emailToLogin = worker.email;
-      } else {
-        throw new Error('এই ফোন নম্বরের সাথে কোনো ইমেইল যুক্ত নেই।');
-      }
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'লগইন ব্যর্থ হয়েছে',
-        description: error.message || 'ব্যবহারকারী খুঁজে পাওয়া যায়নি।',
-      });
-      setIsSubmitting(false);
-      return;
-    }
-    
-    // For regular users, we now use a default password 'password'
-    initiateEmailSignIn(auth, emailToLogin, 'password');
+    initiateEmailSignIn(auth, email, password);
 
     toast({
         title: 'লগইন করার চেষ্টা করা হচ্ছে...',
         description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
     });
 
+    // Check for login failure after a delay
     setTimeout(() => {
-        setIsSubmitting(false);
-    }, 5000);
+        if (!auth.currentUser) {
+            setIsSubmitting(false);
+             toast({
+                variant: "destructive",
+                title: "লগইন ব্যর্থ হয়েছে",
+                description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
+            });
+        }
+    }, 5000); // 5 seconds timeout
   };
   
   const handleForgetCredential = () => {
     localStorage.removeItem(USER_CREDENTIAL_KEY);
     setRememberedCredential(null);
-    setCredential('');
+    setEmail('');
   }
 
 
@@ -120,13 +109,13 @@ export default function LoginPage() {
         <CardHeader className="items-center text-center">
           <GarmentFlowIcon className="mb-4 h-12 w-12 text-primary" />
           <CardTitle className="text-2xl font-bold">লগইন করুন</CardTitle>
-          <CardDescription>আপনার অ্যাকাউন্টে প্রবেশ করতে মোবাইল নম্বর দিন।</CardDescription>
+          <CardDescription>আপনার অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দিন।</CardDescription>
         </CardHeader>
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
             <div className="grid gap-2">
               <div className="flex justify-between items-center">
-                 <Label htmlFor="credential">মোবাইল নম্বর</Label>
+                 <Label htmlFor="email">ইমেইল</Label>
                  {rememberedCredential && (
                     <Button variant="link" size="sm" className="h-auto p-0" onClick={handleForgetCredential}>
                       পরিবর্তন করুন
@@ -134,15 +123,40 @@ export default function LoginPage() {
                  )}
               </div>
               <Input
-                id="credential"
-                type="tel"
-                placeholder="01..."
+                id="email"
+                type="email"
+                placeholder="name@example.com"
                 required
-                value={credential}
-                onChange={(e) => setCredential(e.target.value)}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 disabled={!!rememberedCredential}
                 className={!!rememberedCredential ? 'bg-muted' : ''}
               />
+            </div>
+             <div className="grid gap-2">
+                <Label htmlFor="password">পাসওয়ার্ড</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="********"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    <span className="sr-only">
+                      {showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    </span>
+                  </Button>
+                </div>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
