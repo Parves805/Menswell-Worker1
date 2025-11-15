@@ -165,12 +165,12 @@ export default function SliderPage() {
                 {!isLoading && sliderImages?.map(slider => (
                     <TableRow key={slider.id}>
                         <TableCell>
-                            <div className="relative aspect-video w-full max-w-md">
+                            <Avatar className="relative aspect-video w-full max-w-md h-auto rounded-md">
                                 <AvatarImage src={slider.imageUrl} alt={slider.title || 'Slider Image'} className="object-cover rounded-md" />
                                 <AvatarFallback className="rounded-md h-full w-full flex items-center justify-center bg-muted">
                                     <ImageIcon />
                                 </AvatarFallback>
-                            </div>
+                            </Avatar>
                         </TableCell>
                         <TableCell className="text-right">
                             <Button variant="ghost" size="icon" onClick={() => handleDeleteSlider(slider.id)}>
