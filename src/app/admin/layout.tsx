@@ -108,24 +108,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
       auth.signOut().then(() => router.replace('/admin/login'));
     }
   }, [auth, router]);
-
-  React.useEffect(() => {
-    if (isUserLoading) return;
-    
-    if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
-      if (!user) {
-        router.replace('/admin/login');
-      } else if (user.email !== ADMIN_EMAIL) {
-        router.replace('/dashboard');
-      }
-    } else if (pathname === '/admin/login') {
-      if (user && user.email === ADMIN_EMAIL) {
-        router.replace('/admin/dashboard');
-      }
-    }
-  }, [user, isUserLoading]);
-
-  if (pathname.startsWith('/admin') && pathname !== '/admin/login' && (isUserLoading || !user || user.email !== ADMIN_EMAIL)) {
+  
+  if (isUserLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>

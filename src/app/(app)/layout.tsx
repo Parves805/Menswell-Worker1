@@ -84,18 +84,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       auth.signOut().then(() => router.replace('/'));
     }
   }, [auth, router]);
-
-  React.useEffect(() => {
-    if (isUserLoading) return;
-
-    if (!user) {
-      router.replace('/');
-    } else if (user.email === ADMIN_EMAIL) {
-        router.replace('/admin/dashboard');
-    }
-  }, [user, isUserLoading]);
-
-  if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
+  
+  if (isUserLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
