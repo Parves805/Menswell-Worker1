@@ -16,6 +16,7 @@ import {
   CheckSquare,
   Image as ImageIcon,
 } from 'lucide-react';
+import Image from 'next/image';
 
 import {
   DropdownMenu,
@@ -28,11 +29,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { GarmentFlowIcon } from '@/components/icons';
-import type { NavItem } from '@/lib/types';
-import { useAuth, useUser } from '@/firebase';
+import type { NavItem, AppSettings } from '@/lib/types';
+import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
+import { doc } from 'firebase/firestore';
+
 
 const mainNavItems: NavItem[] = [
   { title: 'ড্যাশবোর্ড', href: '/admin/dashboard', icon: <Home /> },
@@ -53,6 +56,14 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
+  const firestore = useFirestore();
+
+  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  
+  const companyName = settings?.companyName || 'গার্মেন্টফ্লো';
+  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={24} height={24} /> : <GarmentFlowIcon className="size-5 text-primary" />;
+
 
   React.useEffect(() => {
     if (isUserLoading) {
@@ -92,7 +103,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
         <SidebarHeader>
              <Button variant="ghost" size="icon" className="h-10 w-10" asChild>
                 <Link href="/admin/dashboard">
-                    <GarmentFlowIcon className="size-5 text-primary" />
+                    <div className="size-5 relative">{companyLogo}</div>
                 </Link>
              </Button>
         </SidebarHeader>

@@ -31,11 +31,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { GarmentFlowIcon } from '@/components/icons';
-import type { NavItem } from '@/lib/types';
-import { useAuth, useUser } from '@/firebase';
+import type { NavItem, AppSettings } from '@/lib/types';
+import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { usePathname, useRouter } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
-import { cn } from '@/lib/utils';
+import { cn, HSLToHex } from '@/lib/utils';
+import Image from 'next/image';
+import { doc } from 'firebase/firestore';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -58,16 +60,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
+  const firestore = useFirestore();
 
-
-  // In a real app, these would come from Firestore settings
-  const companyName = 'গার্মেন্টফ্লো';
-  const companyLogo = <GarmentFlowIcon className="size-5 text-white" />;
-
+  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  
+  const companyName = settings?.companyName || 'গার্মেন্টফ্লো';
+  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={24} height={24} /> : <GarmentFlowIcon className="size-5" />;
 
   React.useEffect(() => {
-    // This is the single source of truth for protecting the app routes.
-    // If auth state is determined and there is no user, redirect to login.
+    if (settings?.themeColor) {
+        const primaryHSL = `${settings.themeColor.h} ${settings.themeColor.s}% ${settings.themeColor.l}%`;
+        document.documentElement.style.setProperty('--primary', primaryHSL);
+    }
+  }, [settings]);
+
+  React.useEffect(() => {
     if (!isUserLoading && !user) {
       router.replace('/');
     }
@@ -79,7 +87,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Show a loading screen while the auth state is being determined.
   if (isUserLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -88,7 +95,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Render the full layout only when we are sure a user is logged in.
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
@@ -110,7 +116,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     href="#"
                     className="flex items-center gap-2 text-lg font-semibold"
                     >
-                    <GarmentFlowIcon className="h-6 w-6" />
+                    <div className="h-6 w-6 relative">{companyLogo}</div>
                     <span className="sr-only">{companyName}</span>
                     </Link>
                     {mainNavItems.map((item) => (
@@ -132,8 +138,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
             <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
                 <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-                    <GarmentFlowIcon className="h-6 w-6 text-primary" />
-                    <span className="sr-only">{companyName}</span>
+                    <div className="h-6 w-6 relative">{companyLogo}</div>
+                    <span className="">{companyName}</span>
                 </Link>
                 {mainNavItems.map((item) => (
                 <Link

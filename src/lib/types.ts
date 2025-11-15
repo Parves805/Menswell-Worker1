@@ -131,8 +131,9 @@ export type Expense = {
 
 
 export type AppSettings = {
-    productionCategories: Category[];
-    allowWorkerProfilePictureChange: boolean;
+    companyName?: string;
+    logoUrl?: string;
+    themeColor?: { h: number, s: number, l: number };
 };
 
 export type Notification = {
@@ -153,4 +154,12 @@ export type SliderImage = {
   link?: string;
   createdAt: any; // Firestore ServerTimestamp or Date
 }
-    
+
+export type ActivityLog = {
+    id: string;
+    userId: string;
+    userName: string;
+    timestamp: any;
+    activityType: string;
+    description: string;
+}
