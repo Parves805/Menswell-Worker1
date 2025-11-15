@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
@@ -12,7 +13,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, User } from 'lucide-react';
+import { Send, User, MessageSquare } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { ChatMessage, Worker } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -69,7 +70,10 @@ export default function AdminChatPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-[calc(100vh-8rem)]">
         {/* Workers List */}
-        <Card className="lg:col-span-1 flex flex-col">
+        <Card className={cn(
+            "lg:col-span-1 flex-col",
+            selectedWorker && "hidden lg:flex"
+        )}>
             <CardHeader>
                 <CardTitle>কর্মীদের চ্যাট</CardTitle>
             </CardHeader>
@@ -100,7 +104,11 @@ export default function AdminChatPage() {
         </Card>
 
         {/* Chat Window */}
-        <Card className="lg:col-span-2 flex flex-col h-full">
+        <Card className={cn(
+            "lg:col-span-2 flex-col h-full",
+            !selectedWorker && "hidden lg:flex",
+            selectedWorker && "flex"
+        )}>
             {!selectedWorker ? (
                  <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
                     <MessageSquare className="w-12 h-12 mb-4"/>
@@ -109,7 +117,10 @@ export default function AdminChatPage() {
                 </div>
             ) : (
                 <>
-                <CardHeader className="border-b">
+                <CardHeader className="border-b flex-row items-center gap-3">
+                    <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSelectedWorker(null)}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-arrow-left"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    </Button>
                     <CardTitle className="flex items-center gap-3">
                          <Avatar className="h-10 w-10">
                             <AvatarImage src={selectedWorker.photo} alt={selectedWorker.name} />

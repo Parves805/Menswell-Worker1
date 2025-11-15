@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,7 +95,7 @@ export default function AdminNotificationsPage() {
     }
 
     return (
-        <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-1">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">

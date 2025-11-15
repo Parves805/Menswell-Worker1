@@ -103,7 +103,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">ড্যাশবোর্ড</h1>
           <p className="text-muted-foreground">আপনার ফ্যাক্টরির কার্যক্রমের সারসংক্ষেপ।</p>
@@ -113,7 +113,7 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
       
-      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-5 sm:grid-cols-2">
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">মোট কর্মী</CardTitle>
@@ -156,8 +156,8 @@ export default function AdminDashboardPage() {
             <p className="text-xs text-muted-foreground">চলতি মাসে মোট প্রদান</p>
           </CardContent>
         </Card>
-         <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
-            <Card className="transition-colors group-hover:border-primary">
+         <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group col-span-2 sm:col-span-1">
+            <Card className="transition-colors group-hover:border-primary h-full">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">মোট খরচ</CardTitle>
                     <Wallet2 className="h-4 w-4 text-muted-foreground" />
