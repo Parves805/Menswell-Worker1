@@ -137,7 +137,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
-        <SidebarInset className="flex flex-col">
+        <SidebarInset className="flex flex-col max-w-7xl mx-auto">
           <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
             <SidebarTrigger className="flex text-foreground hover:text-foreground md:hidden" />
             <div className="relative flex-1">
