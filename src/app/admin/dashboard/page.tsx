@@ -18,6 +18,7 @@ import { collection, query, getDocs } from 'firebase/firestore';
 import { ProductionChart } from '@/components/admin/ProductionChart';
 import { ActivityFeed } from '@/components/admin/ActivityFeed';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -49,6 +50,8 @@ export default function AdminDashboardPage() {
   const [totalOvertime, setTotalOvertime] = React.useState(0);
   const [totalAdvance, setTotalAdvance] = React.useState(0);
   const [totalExpenses, setTotalExpenses] = React.useState(0);
+  const [monthlyExpenses, setMonthlyExpenses] = React.useState(0);
+
 
   React.useEffect(() => {
     if (!firestore || !workers) return;
@@ -93,8 +96,17 @@ export default function AdminDashboardPage() {
 
   React.useEffect(() => {
     if(expenses) {
-        const total = expenses.reduce((sum, expense) => sum + (expense.amount || 0), 0);
+        const now = new Date();
+        const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        let monthly = 0;
+        const total = expenses.reduce((sum, expense) => {
+            if (new Date(expense.date) >= firstDayOfMonth) {
+                monthly += expense.amount || 0;
+            }
+            return sum + (expense.amount || 0);
+        }, 0);
         setTotalExpenses(total);
+        setMonthlyExpenses(monthly);
     }
   }, [expenses]);
 
@@ -117,7 +129,7 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
       
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
         <Card>
           <CardHeader className="pb-2">
             <div className="flex flex-row items-center justify-between">
@@ -127,7 +139,7 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <div className="text-2xl font-bold">{isLoadingWorkers ? '...' : workers?.length ?? 0}</div>
+              <div className="text-2xl font-bold">{isLoadingWorkers ? <Skeleton className='h-8 w-12'/> : workers?.length ?? 0}</div>
               <p className="text-xs text-muted-foreground">নিবন্ধিত কর্মীর সংখ্যা</p>
             </div>
           </CardContent>
@@ -141,7 +153,7 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <div className="text-2xl font-bold">{totalPieces} পিস</div>
+              <div className="text-2xl font-bold">{totalPieces.toLocaleString('bn-BD')} পিস</div>
               <p className="text-xs text-muted-foreground">আজ সকল কর্মীর মোট কাজ</p>
             </div>
           </CardContent>
@@ -155,7 +167,7 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div>
-              <div className="text-2xl font-bold">{totalOvertime} ঘণ্টা</div>
+              <div className="text-2xl font-bold">{totalOvertime.toLocaleString('bn-BD')} ঘণ্টা</div>
               <p className="text-xs text-muted-foreground">আজকের মোট ওভারটাইম</p>
             </div>
           </CardContent>
@@ -176,18 +188,36 @@ export default function AdminDashboardPage() {
             </div>
           </CardContent>
         </Card>
-         <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group col-span-2 sm:col-span-1">
+        <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
             <Card className="transition-colors group-hover:border-primary h-full">
                 <CardHeader className="pb-2">
                   <div className='flex flex-row items-center justify-between'>
-                    <CardTitle className="text-sm font-medium">মোট খরচ</CardTitle>
+                    <CardTitle className="text-sm font-medium">চলতি মাসের খরচ</CardTitle>
                     <Wallet2 className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </CardHeader>
                 <CardContent>
                     <div>
                       <div className="text-2xl font-bold">
-                      {isLoadingExpenses ? '...' : formatCurrency(totalExpenses)}
+                      {isLoadingExpenses ? <Skeleton className='h-8 w-24'/> : formatCurrency(monthlyExpenses)}
+                      </div>
+                      <p className="text-xs text-muted-foreground">এই মাসে মোট খরচ</p>
+                    </div>
+                </CardContent>
+            </Card>
+         </Link>
+         <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
+            <Card className="transition-colors group-hover:border-primary h-full">
+                <CardHeader className="pb-2">
+                  <div className='flex flex-row items-center justify-between'>
+                    <CardTitle className="text-sm font-medium">সর্বমোট খরচ</CardTitle>
+                    <Wallet2 className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                    <div>
+                      <div className="text-2xl font-bold">
+                      {isLoadingExpenses ? <Skeleton className='h-8 w-28'/> : formatCurrency(totalExpenses)}
                       </div>
                       <p className="text-xs text-muted-foreground">এখন পর্যন্ত মোট খরচ</p>
                     </div>
@@ -204,6 +234,5 @@ export default function AdminDashboardPage() {
       </div>
     </div>
   );
-}
 
     
