@@ -19,6 +19,7 @@ import { ProductionChart } from '@/components/admin/ProductionChart';
 import { ActivityFeed } from '@/components/admin/ActivityFeed';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { Customer } from '@/lib/types';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -44,6 +45,13 @@ export default function AdminDashboardPage() {
     [firestore]
   );
   const { data: expenses, isLoading: isLoadingExpenses } = useCollection(expensesQuery);
+  
+  const customersQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'customers') : null),
+    [firestore]
+  );
+  const { data: customers, isLoading: isLoadingCustomers } = useCollection<Customer>(customersQuery);
+
 
   const [productionData, setProductionData] = React.useState<{ date: string; pieces: number }[]>([]);
   const [totalPieces, setTotalPieces] = React.useState(0);
@@ -51,6 +59,7 @@ export default function AdminDashboardPage() {
   const [totalAdvance, setTotalAdvance] = React.useState(0);
   const [totalExpenses, setTotalExpenses] = React.useState(0);
   const [monthlyExpenses, setMonthlyExpenses] = React.useState(0);
+  const [totalIncome, setTotalIncome] = React.useState(0);
 
 
   React.useEffect(() => {
@@ -109,6 +118,13 @@ export default function AdminDashboardPage() {
         setMonthlyExpenses(monthly);
     }
   }, [expenses]);
+  
+    React.useEffect(() => {
+    if (customers) {
+      const income = customers.reduce((sum, customer) => sum + (customer.totalBilled || 0), 0);
+      setTotalIncome(income);
+    }
+  }, [customers]);
 
 
   return (
@@ -129,7 +145,7 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
       
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <div className="flex flex-row items-center justify-between">
@@ -206,7 +222,25 @@ export default function AdminDashboardPage() {
                 </CardContent>
             </Card>
          </Link>
-         <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
+         <Link href="/admin/investments" className="transform transition-transform duration-200 hover:scale-105 group">
+            <Card className="transition-colors group-hover:border-primary h-full">
+                <CardHeader className="pb-2">
+                  <div className='flex flex-row items-center justify-between'>
+                    <CardTitle className="text-sm font-medium">সর্বমোট আয়</CardTitle>
+                    <TakaIcon className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                    <div>
+                      <div className="text-2xl font-bold text-green-600">
+                      {isLoadingCustomers ? <Skeleton className='h-8 w-28'/> : formatCurrency(totalIncome)}
+                      </div>
+                      <p className="text-xs text-muted-foreground">এখন পর্যন্ত মোট আয়</p>
+                    </div>
+                </CardContent>
+            </Card>
+         </Link>
+         <Link href="/admin/investments" className="transform transition-transform duration-200 hover:scale-105 group">
             <Card className="transition-colors group-hover:border-primary h-full">
                 <CardHeader className="pb-2">
                   <div className='flex flex-row items-center justify-between'>
@@ -216,7 +250,7 @@ export default function AdminDashboardPage() {
                 </CardHeader>
                 <CardContent>
                     <div>
-                      <div className="text-2xl font-bold">
+                      <div className="text-2xl font-bold text-destructive">
                       {isLoadingExpenses ? <Skeleton className='h-8 w-28'/> : formatCurrency(totalExpenses)}
                       </div>
                       <p className="text-xs text-muted-foreground">এখন পর্যন্ত মোট খরচ</p>
@@ -234,5 +268,7 @@ export default function AdminDashboardPage() {
       </div>
     </div>
   );
+
+    
 
     
