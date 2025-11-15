@@ -20,10 +20,10 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 import { RecentProductionTable } from '@/components/RecentProductionTable';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, Timestamp, orderBy } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
+import { collection, query, where, Timestamp, orderBy, doc } from 'firebase/firestore';
 import React from 'react';
-import { ProductionEntry, AdvancePayment, SliderImage, Expense } from '@/lib/types';
+import { ProductionEntry, AdvancePayment, SliderImage, Expense, Worker } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const formatCurrency = (amount: number) => {
@@ -43,6 +43,12 @@ const formatCurrency = (amount: number) => {
 export default function DashboardPage() {
   const { user } = useUser();
   const firestore = useFirestore();
+
+  const workerDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'workers', user.uid);
+  }, [firestore, user]);
+  const { data: workerData, isLoading: isLoadingWorker } = useDoc<Worker>(workerDocRef);
 
   const today = React.useMemo(() => {
     const d = new Date();
@@ -109,7 +115,14 @@ export default function DashboardPage() {
       
       <Card className="w-full bg-primary text-primary-foreground border-none">
         <CardHeader>
-          <CardTitle>স্বাগতম, {user?.displayName ?? 'কর্মী'}!</CardTitle>
+          <CardTitle>
+            স্বাগতম,{' '}
+            {isLoadingWorker ? (
+              <Skeleton className="inline-block h-8 w-32 bg-white/20" />
+            ) : (
+              <span>{workerData?.name ?? 'কর্মী'}!</span>
+            )}
+          </CardTitle>
           <CardDescription className="text-primary-foreground/80">
             আপনার কাজের সারসংক্ষেপ নিচে দেওয়া হলো।
           </CardDescription>

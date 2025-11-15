@@ -20,6 +20,8 @@ import { useToast } from '@/hooks/use-toast';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { updateProfile } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
+import type { Worker } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProfilePage() {
   const { user } = useUser();
@@ -37,7 +39,7 @@ export default function ProfilePage() {
     return doc(firestore, 'workers', user.uid);
   }, [firestore, user]);
 
-  const { data: workerData, isLoading: isLoadingWorker } = useDoc<{ contact: string, photo: string }>(workerDocRef);
+  const { data: workerData, isLoading: isLoadingWorker } = useDoc<Worker>(workerDocRef);
 
   if (!user || isLoadingWorker) {
     return <p>লোড হচ্ছে...</p>;
@@ -109,7 +111,7 @@ export default function ProfilePage() {
                   key={currentUserPhoto}
                 />
                 <AvatarFallback>
-                  {user.displayName?.charAt(0) ?? user.email?.charAt(0)}
+                  {workerData?.name?.charAt(0) ?? user.email?.charAt(0)}
                 </AvatarFallback>
               </Avatar>
               <Button
@@ -130,8 +132,17 @@ export default function ProfilePage() {
               />
             </div>
             <div className="text-center sm:text-left">
-              <h2 className="text-2xl font-bold">{user.displayName ?? "আয়েশা খানম"}</h2>
-              <p className="text-muted-foreground">সুইং অপারেটর</p>
+              {isLoadingWorker ? (
+                <>
+                  <Skeleton className="h-8 w-40 mb-2" />
+                  <Skeleton className="h-5 w-24" />
+                </>
+              ) : (
+                <>
+                  <h2 className="text-2xl font-bold">{workerData?.name ?? ''}</h2>
+                  <p className="text-muted-foreground">{workerData?.designation ?? 'সুইং অপারেটর'}</p>
+                </>
+              )}
             </div>
           </div>
           
@@ -141,7 +152,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">পুরো নাম</Label>
-                <Input id="name" defaultValue={user.displayName ?? "আয়েশা খানম"} />
+                <Input id="name" defaultValue={workerData?.name ?? ''} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">ইমেইল</Label>
@@ -158,7 +169,7 @@ export default function ProfilePage() {
               </div>
                <div className="space-y-2">
                 <Label htmlFor="department">বিভাগ</Label>
-                <Input id="department" defaultValue="সুইং" disabled />
+                <Input id="department" defaultValue={workerData?.department ?? "সুইং"} disabled />
               </div>
             </div>
             <Button>পরিবর্তন সংরক্ষণ করুন</Button>
