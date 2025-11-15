@@ -26,6 +26,7 @@ import { collection, query, where, Timestamp, orderBy, doc } from 'firebase/fire
 import React from 'react';
 import { ProductionEntry, AdvancePayment, SliderImage, Expense, Worker } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -142,7 +143,10 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm">মোট আয়</p>
               {isLoadingAllEntries || isLoadingAdvances ? <Skeleton className="h-9 w-36 mt-1 bg-white/20" /> : (
-                <p className="text-3xl font-bold">
+                <p className={cn(
+                    "text-3xl font-bold",
+                    netEarnings < 0 && "text-yellow-400"
+                )}>
                     {formatCurrency(netEarnings)}
                 </p>
               )}
