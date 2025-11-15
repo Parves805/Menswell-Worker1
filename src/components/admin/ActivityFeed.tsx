@@ -2,36 +2,63 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-const activities = [
-    { user: 'কামাল হাসান', action: 'একটি নতুন উৎপাদন এন্ট্রি যোগ করেছেন', time: '৫ মিনিট আগে' },
-    { user: 'অ্যাডমিন', action: 'একটি নতুন ক্যাটাগরি "পোলো শার্ট" যোগ করেছেন', time: '১৫ মিনিট আগে' },
-    { user: 'আয়েশা খানম', action: 'অগ্রিম টাকার জন্য অনুরোধ করেছেন', time: '১ ঘণ্টা আগে' },
-    { user: 'রহিম শেখ', action: 'প্রোফাইল ছবি পরিবর্তন করেছেন', time: '৩ ঘণ্টা আগে' },
-];
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import type { ActivityLog } from '@/lib/types';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { Skeleton } from '../ui/skeleton';
+import { formatDistanceToNow } from 'date-fns';
+import { bn } from 'date-fns/locale';
 
 export function ActivityFeed() {
+  const firestore = useFirestore();
+
+  const activityQuery = useMemoFirebase(
+    () => firestore ? query(collection(firestore, 'activityLogs'), orderBy('timestamp', 'desc'), limit(5)) : null,
+    [firestore]
+  );
+
+  const { data: activities, isLoading } = useCollection<ActivityLog>(activityQuery);
+
+  const formatRelativeTime = (isoString: string) => {
+    try {
+      return formatDistanceToNow(new Date(isoString), { addSuffix: true, locale: bn });
+    } catch (e) {
+      return 'কিছুক্ষণ আগে';
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>সাম্প্রতিক কার্যকলাপ</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {activities.length > 0 ? activities.map((activity, index) => (
-          <div key={index} className="flex items-center gap-4">
+        {isLoading && (
+            Array.from({length: 4}).map((_, i) => (
+                <div key={i} className="flex items-center gap-4">
+                    <Skeleton className="h-9 w-9 rounded-full" />
+                    <div className="grid gap-1 flex-1">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-3 w-1/4" />
+                    </div>
+                </div>
+            ))
+        )}
+        {!isLoading && activities && activities.length > 0 ? activities.map((activity) => (
+          <div key={activity.id} className="flex items-center gap-4">
             <Avatar className="h-9 w-9">
-              <AvatarImage src={`https://picsum.photos/seed/${activity.user}/40/40`} alt="Avatar" />
-              <AvatarFallback>{activity.user.charAt(0)}</AvatarFallback>
+              <AvatarImage src={`https://picsum.photos/seed/${activity.userId}/40/40`} alt="Avatar" />
+              <AvatarFallback>{activity.userName.charAt(0)}</AvatarFallback>
             </Avatar>
             <div className="grid gap-1">
               <p className="text-sm font-medium leading-none">
-                <span className="font-semibold">{activity.user}</span> {activity.action}
+                <span className="font-semibold">{activity.userName}</span> {activity.description}
               </p>
-              <p className="text-sm text-muted-foreground">{activity.time}</p>
+              <p className="text-sm text-muted-foreground">{formatRelativeTime(activity.timestamp)}</p>
             </div>
           </div>
         )) : (
-            <p className='text-sm text-muted-foreground text-center py-10'>কোনো সাম্প্রতিক কার্যকলাপ নেই।</p>
+            !isLoading && <p className='text-sm text-muted-foreground text-center py-10'>কোনো সাম্প্রতিক কার্যকলাপ নেই।</p>
         )}
       </CardContent>
     </Card>
