@@ -65,7 +65,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
   
-  const companyName = settings?.companyName || 'গার্মেন্টফ্লো';
+  const companyName = settings?.companyName || '';
   const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={24} height={24} /> : <GarmentFlowIcon className="size-5" />;
 
   React.useEffect(() => {
@@ -139,7 +139,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
                 <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
                     <div className="h-6 w-6 relative">{companyLogo}</div>
-                    <span className="">{companyName}</span>
+                    <span className="text-primary">{companyName}</span>
                 </Link>
                 {mainNavItems.map((item) => (
                 <Link

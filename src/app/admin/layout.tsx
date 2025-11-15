@@ -61,7 +61,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
   const { data: settings } = useDoc<AppSettings>(settingsDocRef);
   
-  const companyName = settings?.companyName || 'গার্মেন্টফ্লো';
+  const companyName = settings?.companyName || '';
   const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName} width={24} height={24} /> : <GarmentFlowIcon className="size-5 text-primary" />;
 
 
@@ -101,9 +101,10 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
     <Sidebar collapsible="icon" className="bg-card border-r">
         <SidebarHeader>
-             <Button variant="ghost" size="icon" className="h-10 w-10" asChild>
+             <Button variant="ghost" className="text-xl font-semibold flex items-center gap-2 h-10 px-2" asChild>
                 <Link href="/admin/dashboard">
-                    <div className="size-5 relative">{companyLogo}</div>
+                    <div className="size-6 relative">{companyLogo}</div>
+                    <span className="text-primary">{companyName}</span>
                 </Link>
              </Button>
         </SidebarHeader>
