@@ -76,7 +76,6 @@ export default function LoginPage() {
         });
         // onAuthStateChanged will handle the redirect
     } catch (error: any) {
-        console.error("Login Error:", error.code);
         let description = "একটি অজানা ত্রুটি ঘটেছে।";
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
             description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
