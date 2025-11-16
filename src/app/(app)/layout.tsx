@@ -82,27 +82,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [auth, router]);
   
    React.useEffect(() => {
+    // While auth state is resolving, do nothing.
     if (isUserLoading) {
-      return; // Wait until user status is resolved
+      return;
     }
-    
-    // If no user is logged in, they shouldn't be in the app section.
-    // Redirect them to the main login page.
+
+    // If no user is logged in, they must be sent to the main login page.
     if (!user) {
       router.replace('/');
       return;
     }
 
-    // If the user is the admin, they should not be in the app section.
-    // Redirect them to the admin dashboard. This is a critical check.
+    // CRITICAL: If the logged-in user IS the admin, they do not belong in the user app section.
+    // Immediately redirect them to the admin dashboard.
     if (user.email === 'mafuz@gmail.com') {
       router.replace('/admin/dashboard');
       return;
     }
-
   }, [isUserLoading, user, router]);
 
-  // While user is loading, or if there's no user (and redirecting), or if user is admin (and redirecting), show a loading screen.
+  // While loading or if redirection is in progress, show a loading screen.
+  // This prevents flashing the user UI to an admin before redirecting.
   if (isUserLoading || !user || user.email === 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -190,7 +190,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
                     <Avatar className="h-9 w-9">
                     <AvatarImage src={user.photoURL ?? ''} alt="ব্যবহারকারীর ছবি" />
-                    <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{user.displayName?.charAt(0).toUpperCase() ?? user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="hidden md:flex flex-col items-start">
                         <span className="text-sm font-medium text-foreground">{user.displayName}</span>

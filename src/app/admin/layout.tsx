@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Bell,
@@ -102,7 +102,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user } = useUser();
   const router = useRouter();
-  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   
   const handleLogout = React.useCallback(() => {
     if (auth) {
@@ -178,36 +178,37 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       return;
     }
 
-    // --- Logic for when the user is NOT on the login page ---
+    // Logic for NON-LOGIN pages
     if (!isLoginPage) {
-      // If there is no user logged in, they must be sent to the login page.
+      // If no user is logged in, they must be sent to the admin login page.
       if (!user) {
         router.replace('/admin/login');
         return;
       }
-      // If the logged-in user is NOT an admin, they don't belong in the admin section.
-      // Send them to the user dashboard.
+      // CRITICAL: If the logged-in user is NOT an admin, they don't belong in the admin section.
+      // Immediately redirect them to the user dashboard.
       if (!isAdminUser) {
         router.replace('/dashboard');
         return;
       }
     }
     
-    // --- Logic for when the user IS on the login page ---
+    // Logic for the LOGIN page
     if (isLoginPage) {
-      // If a logged-in admin lands on the login page, they should be redirected to the dashboard.
+      // If a logged-in admin lands on the login page, they should be redirected to the admin dashboard.
       if (user && isAdminUser) {
         router.replace('/admin/dashboard');
         return;
       }
     }
     
-  }, [user, isUserLoading, isAdminUser, isLoginPage, router]);
+  }, [user, isUserLoading, isAdminUser, isLoginPage, router, pathname]);
 
 
   // --- Render Logic ---
   
-  // While loading, or if redirection is in progress, show a loading screen.
+  // Show a loading screen while auth state is being determined,
+  // or if redirection is in progress. This prevents content flashing.
   if (isUserLoading || (!isLoginPage && !isAdminUser)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
@@ -216,8 +217,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   
-  // If it's the login page and we should show it
-  if (isLoginPage) {
+  // If it's the login page and we've determined the user is not a logged-in admin, show it.
+  if (isLoginPage && !isAdminUser) {
      return (
         <div className="flex min-h-screen items-center justify-center bg-muted">
           {children}
@@ -234,7 +235,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   
-  // This is a fallback for edge cases during transitions.
+  // This is a fallback for edge cases during transitions, ensuring something is always rendered.
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
       <p>লোড হচ্ছে...</p>
