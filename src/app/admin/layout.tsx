@@ -72,7 +72,7 @@ function AdminNav() {
     const companyLogo = companyLogoUrl ? <Image src={companyLogoUrl} alt={companyName} width={32} height={32} unoptimized /> : null;
 
     return (
-        <nav className="flex flex-col gap-2 p-4 text-base font-medium">
+        <nav className="flex flex-col gap-1 p-4 text-base font-medium">
             <Link
                 href="/admin/dashboard"
                 onClick={() => setIsSheetOpen(false)}
@@ -87,7 +87,7 @@ function AdminNav() {
                     href={item.href}
                     onClick={() => setIsSheetOpen(false)}
                     className={cn(
-                        'flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:text-primary',
+                        'flex items-center gap-3 rounded-lg px-3 py-1.5 text-muted-foreground transition-colors hover:text-primary',
                         pathname.startsWith(item.href) && 'bg-muted text-primary font-semibold'
                     )}
                 >
