@@ -75,19 +75,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings]);
 
-  React.useEffect(() => {
-    if (isUserLoading) {
-      return; // Do nothing while loading
-    }
-    if (!user) {
-      router.replace('/'); // Not signed in, go to login
-      return;
-    }
-    if (user.email === 'mafuz@gmail.com') {
-      router.replace('/admin/dashboard'); // Admin should not be in user area
-      return;
-    }
-  }, [user, isUserLoading, router]);
+  // Auth logic is now handled by the root page.tsx and admin/page.tsx
+  // This layout will only render if the user is authorized.
 
   const handleLogout = React.useCallback(() => {
     if (auth) {
@@ -95,7 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [auth, router]);
   
-  // Render loading state or null while checking auth and redirecting
+  // Render loading state or null while checking auth and redirecting at a higher level
   if (isUserLoading || !user || user.email === 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">

@@ -61,8 +61,7 @@ const mainNavItems: NavItem[] = [
 function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     const pathname = usePathname();
     const firestore = useFirestore();
-    const [isSheetOpen, setIsSheetOpen] = React.useState(false);
-
+    
     const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
     const { data: settings } = useDoc<AppSettings>(settingsDocRef);
     const companyName = settings?.companyName || 'অ্যাডমিন প্যানেল';
@@ -109,30 +108,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const pathname = usePathname();
-
-  React.useEffect(() => {
-    if (isUserLoading) {
-      return;
-    }
-
-    const isLoginPage = pathname === '/admin/login';
-
-    if (!user && !isLoginPage) {
-      router.replace('/admin/login');
-      return;
-    }
-
-    if (user && user.email !== 'mafuz@gmail.com') {
-      router.replace('/dashboard');
-      return;
-    }
-    
-    if (user && user.email === 'mafuz@gmail.com' && isLoginPage) {
-        router.replace('/admin/dashboard');
-        return;
-    }
-
-  }, [user, isUserLoading, router, pathname]);
+  
+  // Auth logic is now handled by the root `admin/page.tsx` and `admin/login/page.tsx`
+  // This layout will only render if the user is an authorized admin.
 
   const handleLogout = React.useCallback(() => {
     if (auth) {
@@ -140,7 +118,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, [auth, router]);
   
-  if (isUserLoading || (!user && pathname !== '/admin/login') || (user && user.email !== 'mafuz@gmail.com')) {
+  const isLoginPage = pathname === '/admin/login';
+
+  // While loading auth state, or if on login page, show a simple state.
+  if (isUserLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -148,14 +129,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   
-  if (pathname === '/admin/login') {
+  // If not logged in and not on the login page, this part might be briefly visible 
+  // before the root page redirects, so we show a loading indicator.
+  if (!user && !isLoginPage) {
+     return (
+      <div className="flex min-h-screen items-center justify-center bg-muted">
+        <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
+      </div>
+    );
+  }
+  
+  // If on login page, render only the children (the login form).
+  if (isLoginPage) {
      return (
         <div className="flex min-h-screen items-center justify-center bg-muted">
           {children}
         </div>
       );
   }
-  
+
+  // If we reach here, user is an admin and not on the login page.
+  // Render the full admin layout.
   return (
     <div className="admin-panel">
       <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">

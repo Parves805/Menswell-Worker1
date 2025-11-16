@@ -46,7 +46,7 @@ export default function LoginPage() {
         router.replace('/dashboard'); // Regular user goes to user dashboard.
       }
     }
-    // If no user, stay on the login page.
+    // If no user, this effect does nothing, and the login page remains visible.
   }, [user, isUserLoading, router]);
 
 
