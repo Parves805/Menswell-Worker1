@@ -81,29 +81,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [auth, router]);
   
-   React.useEffect(() => {
-    // While auth state is resolving, do nothing.
-    if (isUserLoading) {
-      return;
-    }
-
-    // If no user is logged in, they must be sent to the main login page.
-    if (!user) {
-      router.replace('/');
-      return;
-    }
-
-    // CRITICAL: If the logged-in user IS the admin, they do not belong in the user app section.
-    // Immediately redirect them to the admin dashboard.
-    if (user.email === 'mafuz@gmail.com') {
-      router.replace('/admin/dashboard');
-      return;
-    }
-  }, [isUserLoading, user, router]);
-
-  // While loading or if redirection is in progress, show a loading screen.
-  // This prevents flashing the user UI to an admin before redirecting.
-  if (isUserLoading || !user || user.email === 'mafuz@gmail.com') {
+  if (isUserLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
@@ -111,7 +89,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // A non-admin user is logged in, show the user layout.
+  if (!user) {
+    router.replace('/');
+    return (
+        <div className="flex min-h-screen items-center justify-center">
+            <p>লোড হচ্ছে...</p>
+        </div>
+    );
+  }
+
+  if (user.email === 'mafuz@gmail.com') {
+      router.replace('/admin/dashboard');
+       return (
+        <div className="flex min-h-screen items-center justify-center">
+            <p>অ্যাডমিন প্যানেলে পাঠানো হচ্ছে...</p>
+        </div>
+    );
+  }
+  
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
