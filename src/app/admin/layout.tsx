@@ -59,11 +59,9 @@ const mainNavItems: NavItem[] = [
   { title: 'সেটিংস', href: '/admin/settings', icon: <Settings /> },
 ];
 
-function AdminNav() {
+function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     const pathname = usePathname();
     const firestore = useFirestore();
-    const [isSheetOpen, setIsSheetOpen] = React.useState(false);
-
 
     const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
     const { data: settings } = useDoc<AppSettings>(settingsDocRef);
@@ -75,7 +73,7 @@ function AdminNav() {
         <nav className="flex flex-col gap-1 p-4 text-base font-medium">
             <Link
                 href="/admin/dashboard"
-                onClick={() => setIsSheetOpen(false)}
+                onClick={onLinkClick}
                 className="flex items-center gap-3 text-base font-semibold mb-4 border-b pb-4 text-primary"
             >
                 {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
@@ -85,7 +83,7 @@ function AdminNav() {
                 <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setIsSheetOpen(false)}
+                    onClick={onLinkClick}
                     className={cn(
                         'flex items-center gap-3 rounded-lg px-3 py-1.5 text-muted-foreground transition-colors hover:text-primary',
                         pathname.startsWith(item.href) && 'bg-muted text-primary font-semibold'
@@ -104,6 +102,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user } = useUser();
   const router = useRouter();
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   
   const handleLogout = React.useCallback(() => {
     if (auth) {
@@ -122,7 +121,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="flex flex-col">
         <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
-          <Sheet>
+          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" className="shrink-0 md:hidden">
                 <PanelLeft className="h-5 w-5" />
@@ -130,7 +129,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col p-0">
-               <AdminNav />
+               <AdminNav onLinkClick={() => setIsSheetOpen(false)} />
             </SheetContent>
           </Sheet>
           <div className="w-full flex-1">
