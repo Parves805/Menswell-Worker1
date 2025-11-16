@@ -72,11 +72,11 @@ function AdminNav() {
     const companyLogo = companyLogoUrl ? <Image src={companyLogoUrl} alt={companyName} width={32} height={32} unoptimized /> : null;
 
     return (
-        <nav className="flex flex-col gap-2 p-4 text-lg font-medium">
+        <nav className="flex flex-col gap-2 p-4 text-base font-medium">
             <Link
                 href="/admin/dashboard"
                 onClick={() => setIsSheetOpen(false)}
-                className="flex items-center gap-3 text-lg font-semibold mb-4 border-b pb-4 text-primary"
+                className="flex items-center gap-3 text-base font-semibold mb-4 border-b pb-4 text-primary"
             >
                 {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
                 <span>{companyName}</span>
@@ -192,8 +192,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         router.replace('/dashboard');
         return;
       }
-      // If we reach here, it means a logged-in admin is correctly accessing an admin page.
-      // No action needed.
     }
     
     // --- Logic for when the user IS on the login page ---
@@ -203,17 +201,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         router.replace('/admin/dashboard');
         return;
       }
-      // If a non-admin user is on the admin login page, let them stay. 
-      // If they try to log in with non-admin credentials, the login form logic will handle the error.
     }
     
   }, [user, isUserLoading, isAdminUser, isLoginPage, router]);
 
 
   // --- Render Logic ---
-
+  
   // While loading, or if redirection is in progress, show a loading screen.
-  // This covers all scenarios where the correct content isn't ready to be displayed.
   if (isUserLoading || (!isLoginPage && !isAdminUser)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
@@ -222,8 +217,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   
-  // If it's the login page and the user is NOT an admin (or is logged out), render the login page.
-  if (isLoginPage && !isAdminUser) {
+  // If it's the login page and we should show it
+  if (isLoginPage) {
      return (
         <div className="flex min-h-screen items-center justify-center bg-muted">
           {children}
