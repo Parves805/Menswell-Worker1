@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Scissors, Wallet2 } from 'lucide-react';
+import { Scissors } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -68,13 +68,6 @@ export default function DashboardPage() {
       );
   }, [user, firestore]);
 
-  const expensesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(
-        collection(firestore, 'expenses')
-    );
-  }, [firestore]);
-
   const sliderImagesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'sliderImages'), orderBy('createdAt', 'desc'));
@@ -82,7 +75,6 @@ export default function DashboardPage() {
   
   const { data: allEntries, isLoading: isLoadingAllEntries } = useCollection<ProductionEntry>(allEntriesQuery);
   const { data: allAdvances, isLoading: isLoadingAdvances } = useCollection<AdvancePayment>(advancePaymentsQuery);
-  const { data: allExpenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
   const { data: sliderImages, isLoading: isLoadingSlider } = useCollection<SliderImage>(sliderImagesQuery);
 
   const totalProductionEarnings = React.useMemo(() => {
@@ -105,13 +97,6 @@ export default function DashboardPage() {
       .filter(entry => new Date(entry.date) >= firstDayOfMonth)
       .reduce((sum, entry) => sum + (entry.pieceCount || 0), 0);
   }, [allEntries, firstDayOfMonth]);
-  
-  const monthlyExpenses = React.useMemo(() => {
-    if (!allExpenses) return 0;
-    return allExpenses
-        .filter(expense => new Date(expense.date) >= firstDayOfMonth)
-        .reduce((sum, expense) => sum + expense.amount, 0);
-  }, [allExpenses, firstDayOfMonth]);
   
   const monthlyAdvance = React.useMemo(() => {
     if (!allAdvances) return 0;
@@ -197,7 +182,7 @@ export default function DashboardPage() {
         <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 text-white bg-black/30 hover-bg-black/50 border-none" />
       </Carousel>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <Link href="/all-entries" className="transform transition-transform duration-200 hover:scale-105 group">
           <Card className="transition-colors group-hover:border-primary">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -209,22 +194,6 @@ export default function DashboardPage() {
                   <div className="text-2xl font-bold">{monthlyProduction.toLocaleString('bn-BD')} পিস</div>
               )}
                <p className="text-xs text-muted-foreground">এই মাসে মোট কাজ</p>
-            </CardContent>
-          </Card>
-        </Link>
-        <Link href="/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
-          <Card className="transition-colors group-hover:border-primary">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">চলতি মাসের খরচ</CardTitle>
-              <Wallet2 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-               {isLoadingExpenses ? <Skeleton className="h-7 w-28" /> : (
-                <div className="text-2xl font-bold">
-                  {formatCurrency(monthlyExpenses)}
-                </div>
-               )}
-              <p className="text-xs text-muted-foreground">এই মাসে মোট খরচ</p>
             </CardContent>
           </Card>
         </Link>
