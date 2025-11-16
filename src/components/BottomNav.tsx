@@ -23,7 +23,7 @@ export function BottomNav({ navItems }: BottomNavProps) {
               key={item.title}
               href={item.href}
               className={cn(
-                'flex flex-col items-center justify-center gap-1 text-xs text-muted-foreground w-full h-full',
+                'flex flex-col items-center justify-center gap-1 text-xs text-muted-foreground w-full h-full whitespace-nowrap',
                 isActive && 'text-primary'
               )}
             >
