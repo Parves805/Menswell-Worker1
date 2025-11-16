@@ -110,7 +110,7 @@ export default function AdminLoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@example.com"
+                placeholder={ADMIN_EMAIL}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
