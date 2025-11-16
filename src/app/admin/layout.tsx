@@ -110,50 +110,37 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const pathname = usePathname();
 
+  React.useEffect(() => {
+    if (isUserLoading) {
+      return;
+    }
+
+    const isLoginPage = pathname === '/admin/login';
+
+    if (!user && !isLoginPage) {
+      router.replace('/admin/login');
+      return;
+    }
+
+    if (user && user.email !== 'mafuz@gmail.com') {
+      router.replace('/dashboard');
+      return;
+    }
+    
+    if (user && user.email === 'mafuz@gmail.com' && isLoginPage) {
+        router.replace('/admin/dashboard');
+        return;
+    }
+
+  }, [user, isUserLoading, router, pathname]);
+
   const handleLogout = React.useCallback(() => {
     if (auth) {
       auth.signOut().then(() => router.replace('/admin/login'));
     }
   }, [auth, router]);
   
-  // This is the root layout for the admin section.
-  // It handles checking for admin status and redirecting non-admins.
-  React.useEffect(() => {
-    // While auth state is resolving, do nothing. This prevents flashing content.
-    if (isUserLoading) {
-      return;
-    }
-
-    const isLoginPage = pathname === '/admin/login';
-    const isAdminUser = user?.email === 'mafuz@gmail.com';
-
-    // Scenario 1: We are NOT on the login page.
-    if (!isLoginPage) {
-      // If there's no user, redirect to login.
-      if (!user) {
-        router.replace('/admin/login');
-        return;
-      }
-      // If the user is logged in but is NOT an admin, they don't belong here.
-      // Redirect them to the regular user dashboard.
-      if (!isAdminUser) {
-        router.replace('/dashboard');
-        return;
-      }
-    }
-    
-    // Scenario 2: We ARE on the login page.
-    if (isLoginPage) {
-      // If a logged-in admin lands on the login page, redirect them to their dashboard.
-      if (user && isAdminUser) {
-        router.replace('/admin/dashboard');
-      }
-    }
-  }, [user, isUserLoading, router, pathname]);
-
-  // While loading or if redirection is in progress, show a loading screen.
-  // This prevents flashing the admin UI to a non-admin user before redirecting.
-  if (isUserLoading || (user && user.email !== 'mafuz@gmail.com' && pathname !== '/admin/login')) {
+  if (isUserLoading || (!user && pathname !== '/admin/login') || (user && user.email !== 'mafuz@gmail.com')) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -161,7 +148,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   
-  // If we are on the login page and the user is not an admin (or not logged in), show the login page.
   if (pathname === '/admin/login') {
      return (
         <div className="flex min-h-screen items-center justify-center bg-muted">
@@ -169,8 +155,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       );
   }
-
-  // If the user is an admin and not on the login page, show the full admin layout.
+  
   return (
     <div className="admin-panel">
       <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">

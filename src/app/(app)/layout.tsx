@@ -75,35 +75,32 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings]);
 
+  React.useEffect(() => {
+    if (isUserLoading) {
+      return; // Do nothing while loading
+    }
+    if (!user) {
+      router.replace('/'); // Not signed in, go to login
+      return;
+    }
+    if (user.email === 'mafuz@gmail.com') {
+      router.replace('/admin/dashboard'); // Admin should not be in user area
+      return;
+    }
+  }, [user, isUserLoading, router]);
+
   const handleLogout = React.useCallback(() => {
     if (auth) {
       auth.signOut().then(() => router.replace('/'));
     }
   }, [auth, router]);
   
-  if (isUserLoading) {
+  // Render loading state or null while checking auth and redirecting
+  if (isUserLoading || !user || user.email === 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
       </div>
-    );
-  }
-
-  if (!user) {
-    router.replace('/');
-    return (
-        <div className="flex min-h-screen items-center justify-center">
-            <p>লোড হচ্ছে...</p>
-        </div>
-    );
-  }
-
-  if (user.email === 'mafuz@gmail.com') {
-      router.replace('/admin/dashboard');
-       return (
-        <div className="flex min-h-screen items-center justify-center">
-            <p>অ্যাডমিন প্যানেলে পাঠানো হচ্ছে...</p>
-        </div>
     );
   }
   
@@ -184,7 +181,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
                     <Avatar className="h-9 w-9">
-                    <AvatarImage src={user.photoURL ?? ''} alt="ব্যবহারকারীর ছবি" />
+                    <AvatarImage src={user.photoURL ?? undefined} alt="ব্যবহারকারীর ছবি" />
                     <AvatarFallback>{user.displayName?.charAt(0).toUpperCase() ?? user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="hidden md:flex flex-col items-start">
