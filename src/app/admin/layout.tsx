@@ -2,7 +2,6 @@
 'use client';
 
 import * as React from 'react';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Bell,
@@ -50,7 +49,7 @@ const mainNavItems: NavItem[] = [
   { title: 'উৎপাদন অনুরোধ', href: '/admin/production-requests', icon: <CheckSquare /> },
   { title: 'অ্যাডভান্স অনুরোধ', href: '/admin/advance-requests', icon: <Hourglass /> },
   { title: 'খরচ দিন', href: '/admin/expenses', icon: <Wallet /> },
-  { title: 'আয়/ব্যয়', href: '/admin/investments', icon: <Wallet /> },
+  { title: 'আয়/ব্যয়', href: '/admin/investments', icon: <TrendingUp /> },
   { title: 'ক্যাটাগরি', href: '/admin/categories', icon: <Shapes /> },
   { title: 'স্লাইডার', href: '/admin/slider', icon: <ImageIcon /> },
   { title: 'চ্যাট', href: '/admin/chat', icon: <MessageSquare /> },
@@ -62,6 +61,7 @@ const mainNavItems: NavItem[] = [
 function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     const pathname = usePathname();
     const firestore = useFirestore();
+    const [isSheetOpen, setIsSheetOpen] = React.useState(false);
 
     const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
     const { data: settings } = useDoc<AppSettings>(settingsDocRef);
@@ -69,11 +69,17 @@ function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     const companyLogoUrl = settings?.adminLogoUrl || settings?.logoUrl;
     const companyLogo = companyLogoUrl ? <Image src={companyLogoUrl} alt={companyName} width={32} height={32} unoptimized /> : null;
 
+    const handleLinkClick = () => {
+        if(onLinkClick) {
+            onLinkClick();
+        }
+    };
+
     return (
         <nav className="flex flex-col gap-1 p-4 text-base font-medium">
             <Link
                 href="/admin/dashboard"
-                onClick={onLinkClick}
+                onClick={handleLinkClick}
                 className="flex items-center gap-3 text-base font-semibold mb-4 border-b pb-4 text-primary"
             >
                 {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
@@ -83,7 +89,7 @@ function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
                 <Link
                     key={item.href}
                     href={item.href}
-                    onClick={onLinkClick}
+                    onClick={handleLinkClick}
                     className={cn(
                         'flex items-center gap-3 rounded-lg px-3 py-1.5 text-muted-foreground transition-colors hover:text-primary',
                         pathname.startsWith(item.href) && 'bg-muted text-primary font-semibold'
@@ -97,119 +103,57 @@ function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     );
 }
 
-
-function AdminLayoutContent({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const pathname = usePathname();
+
   const handleLogout = React.useCallback(() => {
     if (auth) {
       auth.signOut().then(() => router.replace('/admin/login'));
     }
   }, [auth, router]);
   
-  return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-      <aside className="hidden border-r bg-muted/40 md:block">
-        <div className="flex h-full max-h-screen flex-col gap-2">
-            <div className="flex-1 overflow-y-auto">
-                <AdminNav />
-            </div>
-        </div>
-      </aside>
-      <div className="flex flex-col">
-        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
-          <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-            <SheetTrigger asChild>
-              <Button variant="outline" size="icon" className="shrink-0 md:hidden">
-                <PanelLeft className="h-5 w-5" />
-                <span className="sr-only">Toggle navigation menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col p-0">
-               <AdminNav onLinkClick={() => setIsSheetOpen(false)} />
-            </SheetContent>
-          </Sheet>
-          <div className="w-full flex-1">
-            {/* Optional: Add breadcrumbs or search here */}
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon" className="rounded-full">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={user?.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
-                  <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <span className="sr-only">Toggle user menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{user?.displayName ?? user?.email}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
-              <DropdownMenuItem asChild><Link href="/admin/settings">সেটিংস</Link></DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </header>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-muted/40">
-          {children}
-        </main>
-      </div>
-    </div>
-  );
-}
-
-
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
-  const pathname = usePathname();
-
-  const isLoginPage = pathname === '/admin/login';
-  const isAdminUser = user?.email === 'mafuz@gmail.com';
-
-  useEffect(() => {
-    // If auth state is still loading, do nothing and wait.
+  // This is the root layout for the admin section.
+  // It handles checking for admin status and redirecting non-admins.
+  React.useEffect(() => {
+    // While auth state is resolving, do nothing. This prevents flashing content.
     if (isUserLoading) {
       return;
     }
 
-    // Logic for NON-LOGIN pages
+    const isLoginPage = pathname === '/admin/login';
+    const isAdminUser = user?.email === 'mafuz@gmail.com';
+
+    // Scenario 1: We are NOT on the login page.
     if (!isLoginPage) {
-      // If no user is logged in, they must be sent to the admin login page.
+      // If there's no user, redirect to login.
       if (!user) {
         router.replace('/admin/login');
         return;
       }
-      // CRITICAL: If the logged-in user is NOT an admin, they don't belong in the admin section.
-      // Immediately redirect them to the user dashboard.
+      // If the user is logged in but is NOT an admin, they don't belong here.
+      // Redirect them to the regular user dashboard.
       if (!isAdminUser) {
         router.replace('/dashboard');
         return;
       }
     }
     
-    // Logic for the LOGIN page
+    // Scenario 2: We ARE on the login page.
     if (isLoginPage) {
-      // If a logged-in admin lands on the login page, they should be redirected to the admin dashboard.
+      // If a logged-in admin lands on the login page, redirect them to their dashboard.
       if (user && isAdminUser) {
         router.replace('/admin/dashboard');
-        return;
       }
     }
-    
-  }, [user, isUserLoading, isAdminUser, isLoginPage, router, pathname]);
+  }, [user, isUserLoading, router, pathname]);
 
-
-  // --- Render Logic ---
-  
-  // Show a loading screen while auth state is being determined,
-  // or if redirection is in progress. This prevents content flashing.
-  if (isUserLoading || (!isLoginPage && !isAdminUser)) {
+  // While loading or if redirection is in progress, show a loading screen.
+  // This prevents flashing the admin UI to a non-admin user before redirecting.
+  if (isUserLoading || (user && user.email !== 'mafuz@gmail.com' && pathname !== '/admin/login')) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -217,8 +161,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   
-  // If it's the login page and we've determined the user is not a logged-in admin, show it.
-  if (isLoginPage && !isAdminUser) {
+  // If we are on the login page and the user is not an admin (or not logged in), show the login page.
+  if (pathname === '/admin/login') {
      return (
         <div className="flex min-h-screen items-center justify-center bg-muted">
           {children}
@@ -226,19 +170,58 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       );
   }
 
-  // If the user IS an admin and is NOT on the login page, render the full admin layout.
-  if (isAdminUser && !isLoginPage) {
-    return (
-        <div className="admin-panel">
-          <AdminLayoutContent>{children}</AdminLayoutContent>
-        </div>
-    );
-  }
-  
-  // This is a fallback for edge cases during transitions, ensuring something is always rendered.
+  // If the user is an admin and not on the login page, show the full admin layout.
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <p>লোড হচ্ছে...</p>
+    <div className="admin-panel">
+      <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+        <aside className="hidden border-r bg-muted/40 md:block">
+          <div className="flex h-full max-h-screen flex-col gap-2">
+              <div className="flex-1 overflow-y-auto">
+                  <AdminNav />
+              </div>
+          </div>
+        </aside>
+        <div className="flex flex-col">
+          <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="icon" className="shrink-0 md:hidden">
+                  <PanelLeft className="h-5 w-5" />
+                  <span className="sr-only">Toggle navigation menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="flex flex-col p-0">
+                 <AdminNav onLinkClick={() => setIsSheetOpen(false)} />
+              </SheetContent>
+            </Sheet>
+            <div className="w-full flex-1">
+              {/* Optional: Add breadcrumbs or search here */}
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" className="rounded-full">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
+                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <span className="sr-only">Toggle user menu</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{user?.displayName ?? user?.email}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/admin/settings">সেটিংস</Link></DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </header>
+          <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-muted/40">
+            {children}
+          </main>
+        </div>
+      </div>
     </div>
   );
 }
