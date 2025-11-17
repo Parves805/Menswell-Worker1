@@ -10,6 +10,7 @@ const ADMIN_EMAIL = 'mafuz@gmail.com';
  * This is the root page for the /admin route.
  * Its primary responsibility is to act as a gateway, directing users
  * to the correct page based on their authentication and authorization status.
+ * It renders no UI itself.
  */
 export default function AdminRootPage() {
   const { user, isUserLoading } = useUser();
@@ -28,7 +29,8 @@ export default function AdminRootPage() {
         router.replace('/admin/dashboard');
       } else {
         // If they are not an admin, they don't belong in the admin section at all.
-        // Redirect them to the main user dashboard.
+        // Redirect them to the main user dashboard. This is a fallback, but the
+        // main user layout should also enforce this.
         router.replace('/dashboard');
       }
     } else {

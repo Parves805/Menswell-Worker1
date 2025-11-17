@@ -1,161 +1,46 @@
-
 'use client';
 
-import Link from 'next/link';
+import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { GarmentFlowIcon } from '@/components/icons';
-import { useAuth, useUser } from '@/firebase';
-import { FormEvent, useState, useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast';
-import { Eye, EyeOff } from 'lucide-react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useEffect } from 'react';
 
-export default function LoginPage() {
-  const auth = useAuth();
+const ADMIN_EMAIL = 'mafuz@gmail.com';
+
+/**
+ * This is the root page for the entire application.
+ * Its only job is to redirect the user to the correct location
+ * based on their authentication status. It renders no UI itself.
+ */
+export default function RootRedirectPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const { toast } = useToast();
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    // This effect now only handles redirecting LOGGED IN users.
-    // The AppLayout and AdminLayout will handle redirecting users who are already on the correct dashboard.
+    // Wait until the authentication state is fully determined.
     if (isUserLoading) {
       return;
     }
 
     if (user) {
-      if (user.email === 'mafuz@gmail.com') {
+      // If a user is logged in, check if they are an admin.
+      if (user.email === ADMIN_EMAIL) {
+        // Admin users are sent to the admin dashboard.
         router.replace('/admin/dashboard');
       } else {
+        // Regular users are sent to the user dashboard.
         router.replace('/dashboard');
       }
+    } else {
+      // If no user is logged in, send them to the main login page.
+      router.replace('/login');
     }
   }, [user, isUserLoading, router]);
 
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!auth || !email || !password) {
-      toast({
-        variant: 'destructive',
-        title: 'ফর্ম অসম্পূর্ণ',
-        description: 'অনুগ্রহ করে আপনার ইমেইল এবং পাসওয়ার্ড দিন।',
-      });
-      return;
-    }
-    setIsSubmitting(true);
-
-    try {
-        // The useEffect hook will handle redirection upon successful login.
-        await signInWithEmailAndPassword(auth, email, password);
-        toast({
-            title: 'লগইন সফল হয়েছে',
-            description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
-        });
-    } catch (error: any) {
-        let description = "একটি অজানা ত্রুটি ঘটেছে।";
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
-            description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
-        }
-        toast({
-            variant: "destructive",
-            title: "লগইন ব্যর্থ হয়েছে",
-            description: description,
-        });
-    } finally {
-        setIsSubmitting(false);
-    }
-  };
-
-  // While loading auth state or if a user is already logged in (and redirection is in progress), show a loading screen.
-  // This prevents the login form from flashing briefly for logged-in users.
-  if (isUserLoading || user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <p>লোড হচ্ছে...</p>
-      </div>
-    );
-  }
-
-  // If no user is logged in and auth state is resolved, show the login form.
+  // This page just shows a loading indicator while the routing logic runs.
+  // This prevents content from flashing while the redirect is happening.
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-      <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]"></div>
-      <Card className="w-full max-w-md shadow-2xl">
-        <CardHeader className="items-center text-center">
-          <GarmentFlowIcon className="mb-4 h-12 w-12 text-primary" />
-          <CardTitle className="text-2xl font-bold">লগইন করুন</CardTitle>
-          <CardDescription>আপনার অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দিন।</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleLogin}>
-          <CardContent className="space-y-4">
-            <div className="grid gap-2">
-              <Label htmlFor="email">ইমেইল</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="name@example.com"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="off"
-              />
-            </div>
-             <div className="grid gap-2">
-                <Label htmlFor="password">পাসওয়ার্ড</Label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="********"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="off"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    <span className="sr-only">
-                      {showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
-                    </span>
-                  </Button>
-                </div>
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'লগইন করা হচ্ছে...' : 'লগইন করুন'}
-            </Button>
-            <p className="text-center text-sm text-muted-foreground">
-              কোনো অ্যাকাউন্ট নেই?{' '}
-              <Link href="/signup" className="underline">
-                নিবন্ধন করুন
-              </Link>
-            </p>
-          </CardFooter>
-        </form>
-      </Card>
+    <div className="flex min-h-screen items-center justify-center">
+      <p>লোড হচ্ছে...</p>
     </div>
   );
 }
