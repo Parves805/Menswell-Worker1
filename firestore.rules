@@ -224,9 +224,18 @@ service cloud.firestore {
     }
     
     /**
-     * @description Rules for the /customers collection and subcollections.
+     * @description Rules for the /customers collection.
      * @path /customers/{customerId}
      * @principle Allows only admins to read and write all customer data.
+     */
+    match /customers/{customerId} {
+      allow read, write: if isAdmin();
+    }
+
+    /**
+     * @description Rules for customer subcollections like sales and payments.
+     * @path /customers/{customerId}/{subcollection=**}
+     * @principle Allows only admins to read and write all customer subcollection data.
      */
     match /customers/{customerId}/{subcollection=**} {
       allow read, write: if isAdmin();
