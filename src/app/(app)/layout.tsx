@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -82,7 +81,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       return; // Wait until user status is determined
     }
     if (!user) {
-      router.replace('/'); // Not logged in, send to main login page
+      router.replace('/login'); // Not logged in, send to main login page
     } else if (user.email === ADMIN_EMAIL) {
       router.replace('/admin/dashboard'); // Admin should not be in the user app section
     }
@@ -90,7 +89,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const handleLogout = React.useCallback(() => {
     if (auth) {
-      auth.signOut().then(() => router.replace('/'));
+      auth.signOut().then(() => router.replace('/login'));
     }
   }, [auth, router]);
   
