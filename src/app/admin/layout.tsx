@@ -79,7 +79,7 @@ function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
             <Link
                 href="/admin/dashboard"
                 onClick={handleLinkClick}
-                className="flex items-center gap-3 text-lg font-semibold mb-4 border-b pb-4 text-primary"
+                className="flex items-center gap-3 text-base font-semibold mb-4 border-b pb-4 text-primary"
             >
                 {companyLogo && <div className="size-8 relative bg-white p-1 rounded-full">{companyLogo}</div>}
                 <span className="text-base">{companyName}</span>
@@ -133,7 +133,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   
   const isLoginPage = pathname === '/admin/login';
 
-  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL && !isLoginPage)) {
+  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -154,7 +154,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
         <aside className="hidden border-r bg-muted/40 md:block">
           <div className="flex h-full max-h-screen flex-col gap-2">
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1">
                   <AdminNav />
               </div>
           </div>
