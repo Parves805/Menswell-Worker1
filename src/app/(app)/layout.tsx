@@ -54,6 +54,8 @@ const bottomNavItems: NavItem[] = [
     { title: 'অ্যাকাউন্ট', href: '/profile', icon: <User /> },
 ]
 
+const ADMIN_EMAIL = 'mafuz@gmail.com';
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
@@ -75,8 +77,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings]);
 
-  // Auth logic is now handled by the root page.tsx and admin/page.tsx
-  // This layout will only render if the user is authorized.
+  React.useEffect(() => {
+    if (isUserLoading) {
+      return; // Wait until user status is determined
+    }
+    if (!user) {
+      router.replace('/'); // Not logged in, send to main login page
+    } else if (user.email === ADMIN_EMAIL) {
+      router.replace('/admin/dashboard'); // Admin should not be in the user app section
+    }
+  }, [user, isUserLoading, router]);
 
   const handleLogout = React.useCallback(() => {
     if (auth) {
@@ -84,8 +94,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [auth, router]);
   
-  // Render loading state or null while checking auth and redirecting at a higher level
-  if (isUserLoading || !user || user.email === 'mafuz@gmail.com') {
+  // While loading or if user is not a regular user, show a loading screen.
+  if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>লোড হচ্ছে...</p>
@@ -93,6 +103,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
   
+  // Render the layout for a regular, authenticated user.
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
@@ -109,12 +120,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="md:hidden bg-primary text-primary-foreground p-0">
-                <nav className="grid gap-2 p-4 text-lg font-medium">
+                <nav className="grid gap-2 p-4 text-base font-medium">
                     {(companyLogo || companyName) && (
                         <Link
                             href="/dashboard"
                              onClick={() => setIsSheetOpen(false)}
-                            className="flex items-center gap-2 text-lg font-semibold mb-4 border-b border-primary-foreground/20 pb-4"
+                            className="flex items-center gap-2 text-base font-semibold mb-4 border-b border-primary-foreground/20 pb-4"
                         >
                             {companyLogo && <div className="h-8 w-8 relative bg-white rounded-full p-1">{companyLogo}</div>}
                             <span className="">{companyName}</span>
@@ -126,7 +137,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                             href={item.href}
                             onClick={() => setIsSheetOpen(false)}
                             className={cn(
-                            'flex items-center gap-4 rounded-lg px-3 py-2 text-primary-foreground/80 transition-colors hover:text-primary-foreground hover:bg-primary-foreground/10',
+                            'flex items-center gap-4 rounded-lg px-3 py-1.5 text-primary-foreground/80 transition-colors hover:text-primary-foreground hover:bg-primary-foreground/10',
                             pathname.startsWith(item.href) ? 'bg-primary-foreground/10 text-primary-foreground font-semibold' : ''
                             )}
                         >
