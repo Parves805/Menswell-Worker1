@@ -76,11 +76,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings]);
   
-  // This layout is now only responsible for displaying content for authenticated, non-admin users.
-  // The root page.tsx handles the initial redirection logic.
-  // We still need a check here to handle cases where a user's state changes while they are in the app.
-
-   React.useEffect(() => {
+  React.useEffect(() => {
     if (isUserLoading) {
       return; // Wait until user status is determined
     }

@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 
 /**
  * This is the root page for the /admin route.
- * Its only job is to redirect to the admin login.
+ * Its only job is to redirect to the admin login page.
  * The actual security for the admin section is handled by the AdminLayout.
  */
 export default function AdminRootPage() {
