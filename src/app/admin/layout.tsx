@@ -20,6 +20,7 @@ import {
   Hourglass,
   Briefcase,
   TrendingUp,
+  ExternalLink,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -168,7 +169,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <span className="sr-only">Toggle navigation menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="flex flex-col p-0">
+              <SheetContent side="left" className="flex flex-col p-0 overflow-y-auto">
                  <AdminNav onLinkClick={() => setIsSheetOpen(false)} />
               </SheetContent>
             </Sheet>
@@ -190,6 +191,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/admin/settings">সেটিংস</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/" target="_blank" rel="noopener noreferrer">
+                    ব্যবহারকারী প্যানেল দেখুন
+                    <ExternalLink className='ml-auto h-4 w-4'/>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
               </DropdownMenuContent>
