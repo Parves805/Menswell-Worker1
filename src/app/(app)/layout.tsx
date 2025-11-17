@@ -75,8 +75,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         document.documentElement.style.setProperty('--primary', primaryHSL);
     }
   }, [settings]);
+  
+  // This layout is now only responsible for displaying content for authenticated, non-admin users.
+  // The root page.tsx handles the initial redirection logic.
+  // We still need a check here to handle cases where a user's state changes while they are in the app.
 
-  React.useEffect(() => {
+   React.useEffect(() => {
     if (isUserLoading) {
       return; // Wait until user status is determined
     }
@@ -94,6 +98,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [auth, router]);
   
   // While loading or if user is not a regular user, show a loading screen.
+  // This prevents rendering the user layout for an admin user before the redirect happens.
   if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
     return (
       <div className="flex min-h-screen items-center justify-center">
