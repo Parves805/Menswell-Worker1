@@ -12,6 +12,7 @@ import {
   Scissors,
   Bell,
   PanelLeft,
+  ExternalLink,
 } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
 import {
@@ -171,12 +172,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
           <div className="ml-auto flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild>
-                    <Link href="/notifications">
-                    <Bell />
-                    <span className="sr-only">নোটিফিকেশন</span>
-                    </Link>
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full">
+                  <Bell />
+                  <span className="sr-only">নোটিফিকেশন</span>
                 </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                 <DropdownMenuLabel>নোটিফিকেশন</DropdownMenuLabel>
+                 <DropdownMenuSeparator />
+                 <DropdownMenuItem asChild><Link href="/notifications">সকল নোটিফিকেশন দেখুন</Link></DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
@@ -196,6 +204,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link href="/profile">প্রোফাইল</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/settings">সেটিংস</Link></DropdownMenuItem>
+                 <DropdownMenuItem asChild>
+                  <Link href="/admin/dashboard" target="_blank" rel="noopener noreferrer">
+                    অ্যাডমিন প্যানেল
+                    <ExternalLink className='ml-auto h-4 w-4'/>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />

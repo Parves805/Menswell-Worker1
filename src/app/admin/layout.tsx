@@ -138,7 +138,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   // While loading auth state, or if the user is not an authorized admin, show a loading screen.
   // This prevents flashing the admin UI to unauthorized users.
-  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL)) {
+  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL && !isLoginPage)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -161,7 +161,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
         <aside className="hidden border-r bg-muted/40 md:block">
           <div className="flex h-full max-h-screen flex-col gap-2">
-              <div className="flex-1">
+              <div className="flex-1 overflow-y-auto">
                   <AdminNav />
               </div>
           </div>
