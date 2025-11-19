@@ -19,7 +19,7 @@ import { ProductionChart } from '@/components/admin/ProductionChart';
 import { ActivityFeed } from '@/components/admin/ActivityFeed';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Customer, Investment } from '@/lib/types';
+import type { Customer, Investment, ProductionEntry, AdvancePayment, Expense } from '@/lib/types';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -41,10 +41,10 @@ export default function AdminDashboardPage() {
   const { data: workers, isLoading: isLoadingWorkers } = useCollection(workersQuery);
   
   const expensesQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'expenses') : null),
+    () => (firestore ? query(collection(firestore, 'expenses')) : null),
     [firestore]
   );
-  const { data: expenses, isLoading: isLoadingExpenses } = useCollection(expensesQuery);
+  const { data: expenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
   
   const customersQuery = useMemoFirebase(
     () => (firestore ? collection(firestore, 'customers') : null),
@@ -62,79 +62,78 @@ export default function AdminDashboardPage() {
   const [productionData, setProductionData] = React.useState<{ date: string; pieces: number }[]>([]);
   const [totalPieces, setTotalPieces] = React.useState(0);
   const [totalAdvance, setTotalAdvance] = React.useState(0);
-  const [totalExpenses, setTotalExpenses] = React.useState(0);
-  const [monthlyExpenses, setMonthlyExpenses] = React.useState(0);
-  const [totalIncome, setTotalIncome] = React.useState(0);
-  const [totalInvestment, setTotalInvestment] = React.useState(0);
-
-
-  React.useEffect(() => {
-    if (!firestore || !workers) return;
-
-    const fetchData = async () => {
-      let totalPcs = 0;
-      let totalAdv = 0;
-      const prodData: { date: string, pieces: number }[] = [];
-
-      for (const worker of workers) {
-        const prodQuery = query(collection(firestore, 'workers', worker.id, 'productionEntries'));
-        const advQuery = query(collection(firestore, 'workers', worker.id, 'advancePayments'));
-        
-        const prodSnapshot = await getDocs(prodQuery);
-        prodSnapshot.forEach(doc => {
-            const data = doc.data();
-            totalPcs += data.pieceCount || 0;
-            const dateStr = new Date(data.date).toLocaleDateString('en-CA');
-            const existingEntry = prodData.find(e => e.date === dateStr);
-            if (existingEntry) {
-                existingEntry.pieces += data.pieceCount || 0;
-            } else {
-                prodData.push({ date: dateStr, pieces: data.pieceCount || 0 });
-            }
-        });
-
-        const advSnapshot = await getDocs(advQuery);
-        advSnapshot.forEach(doc => {
-            totalAdv += doc.data().amount || 0;
-        });
-      }
-      setTotalPieces(totalPcs);
-      setTotalAdvance(totalAdv);
-      setProductionData(prodData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
-    };
-
-    fetchData();
-  }, [firestore, workers]);
-
-  React.useEffect(() => {
-    if(expenses) {
-        const now = new Date();
-        const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        let monthly = 0;
-        const total = expenses.reduce((sum, expense) => {
-            if (new Date(expense.date) >= firstDayOfMonth) {
-                monthly += expense.amount || 0;
-            }
-            return sum + (expense.amount || 0);
-        }, 0);
-        setTotalExpenses(total);
-        setMonthlyExpenses(monthly);
-    }
-  }, [expenses]);
   
-    React.useEffect(() => {
-    if (customers) {
-      const income = customers.reduce((sum, customer) => sum + (customer.totalBilled || 0), 0);
-      setTotalIncome(income);
-    }
+  const {totalExpenses, monthlyExpenses} = React.useMemo(() => {
+    if (!expenses) return { totalExpenses: 0, monthlyExpenses: 0 };
+
+    const now = new Date();
+    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    
+    return expenses.reduce((acc, expense) => {
+        const expenseDate = new Date(expense.date);
+        acc.totalExpenses += expense.amount || 0;
+        if (expenseDate >= firstDayOfMonth) {
+            acc.monthlyExpenses += expense.amount || 0;
+        }
+        return acc;
+    }, { totalExpenses: 0, monthlyExpenses: 0 });
+
+  }, [expenses]);
+
+
+  const totalIncome = React.useMemo(() => {
+    if (!customers) return 0;
+    return customers.reduce((sum, customer) => sum + (customer.totalBilled || 0), 0);
   }, [customers]);
 
-  React.useEffect(() => {
-    if (investments) {
-        const total = investments.reduce((sum, investment) => sum + (investment.amount || 0), 0);
-        setTotalInvestment(total);
-    }
+  const totalInvestment = React.useMemo(() => {
+    if (!investments) return 0;
+    return investments.reduce((sum, investment) => sum + (investment.amount || 0), 0);
   }, [investments]);
+
+
+  const fetchProductionAndAdvanceData = React.useCallback(async () => {
+    if (!firestore || !workers) return;
+
+    let totalPcs = 0;
+    let totalAdv = 0;
+    const prodDataMap = new Map<string, number>();
+
+    for (const worker of workers) {
+      const prodQuery = query(collection(firestore, 'workers', worker.id, 'productionEntries'));
+      const advQuery = query(collection(firestore, 'workers', worker.id, 'advancePayments'));
+      
+      const [prodSnapshot, advSnapshot] = await Promise.all([
+          getDocs(prodQuery),
+          getDocs(advQuery)
+      ]);
+
+      prodSnapshot.forEach(doc => {
+          const data = doc.data() as ProductionEntry;
+          totalPcs += data.pieceCount || 0;
+          const dateStr = new Date(data.date).toLocaleDateString('en-CA');
+          prodDataMap.set(dateStr, (prodDataMap.get(dateStr) || 0) + (data.pieceCount || 0));
+      });
+
+      advSnapshot.forEach(doc => {
+          const data = doc.data() as AdvancePayment;
+          totalAdv += data.amount || 0;
+      });
+    }
+    
+    const prodData = Array.from(prodDataMap.entries()).map(([date, pieces]) => ({ date, pieces }));
+
+    setTotalPieces(totalPcs);
+    setTotalAdvance(totalAdv);
+    setProductionData(prodData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
+  }, [firestore, workers]);
+
+
+  React.useEffect(() => {
+    if (workers) {
+        fetchProductionAndAdvanceData();
+    }
+  }, [workers, fetchProductionAndAdvanceData]);
 
 
   return (
@@ -275,16 +274,13 @@ export default function AdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <ProductionChart data={productionData} />
+        <div className="lg:col-span-2">
+            <ProductionChart data={productionData} />
+        </div>
         <div className="lg:col-span-1">
           <ActivityFeed />
         </div>
       </div>
     </div>
   );
-
-    
-
-    
-
-    
+}

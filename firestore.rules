@@ -4,36 +4,21 @@
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for worker-related data
- * (attendance, overtime, production, salary, advance payments, bonus payments, chats, and notifications).
- * Workers can only access their own data. An admin role is provided for broader access.
+ * and provides an admin role for broader access.
  *
  * Data Structure:
- * - /workers/{workerId}: Stores worker profile information. The document ID is the worker's UID.
- * - /workers/{workerId}/...: Various subcollections for worker-specific data, including notifications.
- * - /chats/{workerId}/messages/{messageId}: Chat messages between a worker and an admin.
- * - /expenses/{expenseId}: Expense records (potentially admin-only).
- * - /activityLogs/{activityLogId}: Activity log entries (potentially restricted access).
- * - /categories/{categoryId}: Stores production categories for items.
- * - /productionEntryRequests/{requestId}: Stores worker requests for production entries.
- * - /advancePaymentRequests/{requestId}: Stores worker requests for advance payments.
- * - /sliderImages/{sliderImageId}: Stores images for the user dashboard slider.
- * - /settings/global: Stores global application settings.
- * - /sentNotifications/{notificationId}: Stores a log of notifications sent by admins.
- * - /customers/{customerId}: Stores customer information.
- * - /investments/{investmentId}: Stores investment and general expense records.
+ * - /workers/{workerId}: Worker profiles. Worker can access their own; Admin can access all.
+ * - /chats/{workerId}/...: Chats between a worker and admin.
+ * - /productionEntryRequests, /advancePaymentRequests: Collections for worker requests, reviewable by admins.
+ * - /customers, /investments, /expenses, etc.: Admin-only management collections.
  *
  * Key Security Decisions:
- * - Workers can only read and write their own profile and related data (including notifications).
- * - Workers can create chat messages in their own chat path.
- * - Admins (identified by having a specific email) have broad read/write access.
- * - Listing other worker's data is allowed for admins.
- * - Categories, Slider Images and Settings are readable by any signed-in user, but only writable by admins.
- * - Production/Advance Entry Requests can be created by the worker who owns it. Admins can read/write all requests.
- * - Sent Notifications, Customers, and Investments are only readable and writable by admins.
+ * - isOwner(workerId): The core function for worker data access, ensuring a user can only interact with their own documents.
+ * - isAdmin(): Grants full access to an admin user, identified by a specific email. This is a secure approach for a single-admin system.
+ * - Publicly readable data (e.g., /settings/global) is explicitly allowed.
  *
  * Path-Based Authorization:
- * - Worker subcollections like notifications are nested under `/workers/{workerId}`. This allows
- *   for simple, robust, and secure path-based authorization (`isOwner(workerId)`).
+ * - Worker-specific data is nested under `/workers/{workerId}`, enabling simple and secure path-based authorization.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -61,25 +46,9 @@ service cloud.firestore {
     }
 
     /**
-     * @description Checks if the authenticated user is the owner of the existing document.
-     * @param {string} userId - The user ID to compare against the authenticated user's ID.
-     */
-    function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-    }
-    
-    /**
-     * @description Checks if the query on a request collection is valid.
-     * Users can query their own requests, admins can query all.
-     */
-    function isQueryingOwnData() {
-        return request.query.where[0][0] == 'workerId' && request.query.where[0][2] == request.auth.uid;
-    }
-
-    /**
      * @description Checks if the list query on the workers collection is safe.
-     * Allows listing for admins or for unauthenticated 
-     * users if they are querying by 'contact' for login purposes.
+     * Allows listing for admins or for unauthenticated users if they are querying
+     * by 'contact' for login purposes.
      */
     function isSafeWorkerList() {
         return isAdmin() || 
@@ -91,7 +60,6 @@ service cloud.firestore {
 
     /**
      * @description Rules for the /workers/{workerId} collection.
-     * @path /workers/{workerId}
      */
     match /workers/{workerId} {
       allow get: if isOwner(workerId) || isAdmin();
@@ -102,8 +70,7 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for worker-specific subcollections (e.g., productionEntries, notifications).
-     * This rule provides secure, path-based access control.
+     * @description Rules for worker-specific subcollections.
      */
     match /workers/{workerId}/{subcollection}/{docId} {
       allow read, write: if isOwner(workerId) || isAdmin();
@@ -111,143 +78,76 @@ service cloud.firestore {
     
     /**
      * @description Rules for the /chats/{workerId}/messages/{messageId} collection.
-     * @path /chats/{workerId}/messages/{messageId}
      */
     match /chats/{workerId}/messages/{messageId} {
-        // Worker can read their own chat messages. Admin can read any chat message.
         allow get, list: if isOwner(workerId) || isAdmin();
-        
-        // Worker can create messages in their own chat.
-        // Admin can create messages in any worker's chat (e.g. to reply).
         allow create: if (isOwner(workerId) && request.resource.data.senderId == workerId)
                       || (isAdmin() && request.resource.data.senderId == 'admin');
-
-        // Messages are immutable once created.
-        allow update, delete: if false;
+        allow update, delete: if false; // Messages are immutable
     }
 
     /**
-     * @description Rules for the /categories/{categoryId} collection.
-     * @path /categories/{categoryId}
-     * @principle Allows any signed-in user to read, but only admins to write.
+     * @description Rules for public-read, admin-write collections.
      */
     match /categories/{categoryId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
-    /**
-     * @description Rules for the /sliderImages/{sliderImageId} collection.
-     * @path /sliderImages/{sliderImageId}
-     * @principle Allows any signed-in user to read, but only admins to write.
-     */
     match /sliderImages/{sliderImageId} {
         allow read: if isSignedIn();
         allow write: if isAdmin();
     }
     
     /**
-     * @description Rules for production entry requests.
-     * @path /productionEntryRequests/{requestId}
+     * @description Rules for worker request collections.
      */
     match /productionEntryRequests/{requestId} {
-      // Worker can create their own request.
       allow create: if isOwner(request.resource.data.workerId);
-
-      // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
-      
-      // Admins can list all requests.
-      allow list: if isAdmin();
-      
-      // Admins can update (approve/reject) any request.
-      // Workers cannot update their own requests.
-      allow update: if isAdmin();
-      
-      // Admins can delete requests. Workers cannot.
-      allow delete: if isAdmin();
+      allow list, update, delete: if isAdmin();
     }
     
-    /**
-     * @description Rules for advance payment requests.
-     * @path /advancePaymentRequests/{requestId}
-     */
     match /advancePaymentRequests/{requestId} {
-      // Worker can create their own request.
       allow create: if isOwner(request.resource.data.workerId);
-      // Worker can read their own requests. Admins can read all.
       allow get: if isOwner(resource.data.workerId) || isAdmin();
-      // Admins can list all requests.
-      allow list: if isAdmin();
-      // Admins can update (approve/reject) any request.
-      allow update: if isAdmin();
-      // Admins can delete requests.
-      allow delete: if isAdmin();
+      allow list, update, delete: if isAdmin();
     }
 
     /**
-     * @description Rules for the /expenses/{expenseId} collection.
-     * @path /expenses/{expenseId}
-     * @principle Allows only admins to CUD. Anyone signed in can read.
+     * @description Rules for the admin-only management collections.
      */
     match /expenses/{expenseId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn(); // Allow workers to read expenses, but only admins to write
       allow write: if isAdmin();
     }
 
-    /**
-     * @description Rules for the /activityLogs/{activityLogId} collection.
-     * @path /activityLogs/{activityLogId}
-     * @principle Allows only admins to read and write.
-     */
     match /activityLogs/{activityLogId} {
       allow read, write: if isAdmin();
     }
     
-    /**
-     * @description Rules for the /settings/global document.
-     * @path /settings/global
-     * @principle Allows any user (including unauthenticated) to read, but only admins to write.
-     */
-    match /settings/global {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    /**
-     * @description Rules for the /sentNotifications/{notificationId} collection.
-     * @path /sentNotifications/{notificationId}
-     * @principle Allows only admins to read and write.
-     */
     match /sentNotifications/{notificationId} {
         allow read, write: if isAdmin();
     }
     
-    /**
-     * @description Rules for the /customers collection.
-     * @path /customers/{customerId}
-     * @principle Allows only admins to read and write all customer data.
-     */
     match /customers/{customerId} {
       allow read, write: if isAdmin();
     }
-
-    /**
-     * @description Rules for customer subcollections like sales and payments.
-     * @path /customers/{customerId}/{subcollection=**}
-     * @principle Allows only admins to read and write all customer subcollection data.
-     */
+    
     match /customers/{customerId}/{subcollection=**} {
       allow read, write: if isAdmin();
     }
 
-    /**
-     * @description Rules for the /investments collection.
-     * @path /investments/{investmentId}
-     * @principle Allows only admins to read and write all investment data.
-     */
     match /investments/{investmentId} {
         allow read, write: if isAdmin();
+    }
+    
+    /**
+     * @description Rules for the global settings document.
+     */
+    match /settings/global {
+      allow read: if true; // Publicly readable settings
+      allow write: if isAdmin();
     }
   }
 }

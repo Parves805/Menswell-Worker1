@@ -8,7 +8,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -17,7 +16,6 @@ import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import type { Worker, AdvancePayment } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import Link from 'next/link';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -28,20 +26,7 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
-function WorkerCard({ worker }: { worker: Worker }) {
-    const firestore = useFirestore();
-
-    const advancesQuery = useMemoFirebase(
-        () => firestore ? query(collection(firestore, 'workers', worker.id, 'advancePayments')) : null,
-        [firestore, worker.id]
-    );
-    const { data: advances, isLoading: isLoadingAdvances } = useCollection<AdvancePayment>(advancesQuery);
-
-    const totalAdvance = React.useMemo(() => {
-        if (!advances) return 0;
-        return advances.reduce((sum, advance) => sum + advance.amount, 0);
-    }, [advances]);
-
+function WorkerCard({ worker, totalAdvance, isLoadingAdvances }: { worker: Worker, totalAdvance: number, isLoadingAdvances: boolean }) {
     return (
         <Card key={worker.id} className="flex flex-col">
              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-muted/50 rounded-t-lg">
@@ -89,12 +74,41 @@ function WorkerCard({ worker }: { worker: Worker }) {
 
 export default function WorkersPage() {
   const firestore = useFirestore();
+  const [advances, setAdvances] = React.useState<Map<string, number>>(new Map());
+  const [isLoadingAdvances, setIsLoadingAdvances] = React.useState(true);
 
   const workersQuery = useMemoFirebase(
     () => (firestore ? query(collection(firestore, 'workers'), orderBy('joinDate', 'desc')) : null),
     [firestore]
   );
-  const { data: workers, isLoading } = useCollection<Worker>(workersQuery);
+  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
+
+  const fetchAdvances = React.useCallback(async () => {
+    if (!firestore || !workers) return;
+    
+    setIsLoadingAdvances(true);
+    const advancesMap = new Map<string, number>();
+
+    for (const worker of workers) {
+        const advancesQuery = query(collection(firestore, 'workers', worker.id, 'advancePayments'));
+        const querySnapshot = await getDocs(advancesQuery);
+        let totalAdvance = 0;
+        querySnapshot.forEach(doc => {
+            const data = doc.data() as AdvancePayment;
+            totalAdvance += data.amount;
+        });
+        advancesMap.set(worker.id, totalAdvance);
+    }
+    setAdvances(advancesMap);
+    setIsLoadingAdvances(false);
+  }, [firestore, workers]);
+
+  React.useEffect(() => {
+    if (workers) {
+        fetchAdvances();
+    }
+  }, [workers, fetchAdvances]);
+
 
   return (
     <div className='space-y-6'>
@@ -113,7 +127,7 @@ export default function WorkersPage() {
         </CardHeader>
       </Card>
       
-      {isLoading && (
+      {isLoadingWorkers && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {Array.from({ length: 8 }).map((_, i) => (
                 <Card key={i} className="flex flex-col">
@@ -140,14 +154,19 @@ export default function WorkersPage() {
         </div>
       )}
 
-      {!isLoading && workers && workers.length > 0 ? (
+      {!isLoadingWorkers && workers && workers.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {workers.map((worker) => (
-            <WorkerCard key={worker.id} worker={worker} />
+            <WorkerCard 
+                key={worker.id} 
+                worker={worker} 
+                totalAdvance={advances.get(worker.id) || 0}
+                isLoadingAdvances={isLoadingAdvances}
+            />
           ))}
         </div>
       ) : (
-         !isLoading && (
+         !isLoadingWorkers && (
              <Card className="flex flex-col items-center justify-center py-20">
                 <CardHeader className="text-center">
                     <CardTitle>কোনো কর্মী পাওয়া যায়নি</CardTitle>

@@ -21,9 +21,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, getDocs } from 'firebase/firestore';
-import type { Worker } from '@/lib/types';
+import { collection, query, getDocs, orderBy } from 'firebase/firestore';
+import type { Worker, ProductionEntry as ProductionEntryType } from '@/lib/types';
 import { AddProductionEntryDialog } from '@/components/admin/AddProductionEntryDialog';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -34,21 +35,14 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
-interface ProductionEntry {
-  id: string;
-  date: string;
-  workerId: string;
+interface EnrichedProductionEntry extends ProductionEntryType {
   workerName: string;
-  category: string;
-  pieceCount: number;
-  rate: number;
-  total: number;
 }
 
 export default function ProductionPage() {
   const firestore = useFirestore();
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-  const [productionEntries, setProductionEntries] = React.useState<ProductionEntry[]>([]);
+  const [productionEntries, setProductionEntries] = React.useState<EnrichedProductionEntry[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
   const workersQuery = useMemoFirebase(
@@ -58,24 +52,25 @@ export default function ProductionPage() {
   const { data: workers } = useCollection<Worker>(workersQuery);
 
   const fetchProductionEntries = React.useCallback(async () => {
-    if (!firestore || !workers) return;
+    if (!firestore || !workers || workers.length === 0) {
+        setIsLoading(false);
+        return;
+    };
 
     setIsLoading(true);
-    const allEntries: ProductionEntry[] = [];
+    const allEntries: EnrichedProductionEntry[] = [];
+    const workerMap = new Map(workers.map(w => [w.id, w.name]));
+
     for (const worker of workers) {
       const entriesQuery = query(collection(firestore, 'workers', worker.id, 'productionEntries'));
       const querySnapshot = await getDocs(entriesQuery);
       querySnapshot.forEach(doc => {
-        const data = doc.data();
+        const data = doc.data() as ProductionEntryType;
         allEntries.push({
+          ...data,
           id: doc.id,
-          workerId: worker.id,
-          workerName: worker.name,
+          workerName: workerMap.get(data.workerId) || 'Unknown Worker',
           date: new Date(data.date).toLocaleDateString('bn-BD'),
-          category: data.categoryName || 'N/A',
-          pieceCount: data.pieceCount,
-          rate: data.rate,
-          total: data.total,
         });
       });
     }
@@ -124,16 +119,22 @@ export default function ProductionPage() {
                   <TableHead className="text-center">পিস</TableHead>
                   <TableHead className="text-center">দর</TableHead>
                   <TableHead className="text-right">মোট টাকা</TableHead>
-                  <TableHead className="text-right">פעולה</TableHead>
+                  <TableHead className="text-right">কার্যকলাপ</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading && (
-                  <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
-                      এন্ট্রি লোড হচ্ছে...
-                    </TableCell>
-                  </TableRow>
+                  Array.from({length: 5}).map((_, i) => (
+                    <TableRow key={i}>
+                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-28" /></TableCell>
+                        <TableCell className="text-center"><Skeleton className="h-5 w-10 mx-auto" /></TableCell>
+                        <TableCell className="text-center"><Skeleton className="h-5 w-16 mx-auto" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="h-5 w-20 ml-auto" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded-full" /></TableCell>
+                    </TableRow>
+                  ))
                 )}
                 {!isLoading && productionEntries.length === 0 && (
                   <TableRow>
@@ -147,7 +148,7 @@ export default function ProductionPage() {
                       <TableCell className="font-medium">{entry.workerName}</TableCell>
                       <TableCell>{entry.date}</TableCell>
                       <TableCell>
-                          <Badge variant="outline">{entry.category}</Badge>
+                          <Badge variant="outline">{entry.categoryName}</Badge>
                       </TableCell>
                       <TableCell className="text-center">{entry.pieceCount}</TableCell>
                       <TableCell className="text-center">{formatCurrency(entry.rate)}</TableCell>
