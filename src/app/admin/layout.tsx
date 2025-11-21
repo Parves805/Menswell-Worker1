@@ -7,7 +7,6 @@ import {
   Home,
   Users,
   Settings,
-  LogOut,
   Scissors,
   MessageSquare,
   Shapes,
@@ -19,7 +18,6 @@ import {
   Hourglass,
   Briefcase,
   TrendingUp,
-  ExternalLink,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -34,11 +32,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { NavItem, AppSettings } from '@/lib/types';
-import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { doc } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 const mainNavItems: NavItem[] = [
@@ -60,13 +57,8 @@ const mainNavItems: NavItem[] = [
 
 function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     const pathname = usePathname();
-    const firestore = useFirestore();
-    
-    const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-    const { data: settings } = useDoc<AppSettings>(settingsDocRef);
-    const companyName = settings?.companyName || 'অ্যাডমিন প্যানেল';
-    const companyLogoUrl = settings?.adminLogoUrl || settings?.logoUrl;
-    const companyLogo = companyLogoUrl ? <Image src={companyLogoUrl} alt={companyName} width={32} height={32} unoptimized /> : null;
+    const companyName = 'অ্যাডমিন প্যানেল';
+    const companyLogo = null; // Placeholder for logo
 
     const handleLinkClick = () => {
         if(onLinkClick) {
@@ -102,57 +94,8 @@ function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     );
 }
 
-const ADMIN_EMAIL = 'mafuz@gmail.com';
-
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const auth = useAuth();
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
-  const pathname = usePathname();
-  
-  React.useEffect(() => {
-    if (isUserLoading) {
-      return; 
-    }
-    const isLoginPage = pathname === '/admin/login';
-    
-    if (!user) {
-        if (!isLoginPage) {
-            router.replace('/admin/login');
-        }
-    } else if (user.email !== ADMIN_EMAIL) {
-      router.replace('/dashboard');
-    } else {
-        if (isLoginPage) {
-            router.replace('/admin/dashboard');
-        }
-    }
-  }, [user, isUserLoading, router, pathname]);
-
-  const handleLogout = React.useCallback(() => {
-    if (auth) {
-      auth.signOut().then(() => router.replace('/admin/login'));
-    }
-  }, [auth, router]);
-  
-  const isLoginPage = pathname === '/admin/login';
-  
-  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL) ) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-muted">
-        <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
-      </div>
-    );
-  }
-  
-  if (isLoginPage) {
-     return (
-        <div className="flex min-h-screen items-center justify-center bg-muted">
-          {children}
-        </div>
-      );
-  }
 
   return (
     <div className="admin-panel">
@@ -183,25 +126,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={user?.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
-                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarImage src={"https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
+                    <AvatarFallback>A</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{user?.displayName ?? user?.email}</DropdownMenuLabel>
+                <DropdownMenuLabel>Admin</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/admin/settings">সেটিংস</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/" target="_blank" rel="noopener noreferrer">
-                    ব্যবহারকারী প্যানেল দেখুন
-                    <ExternalLink className='ml-auto h-4 w-4'/>
-                  </Link>
-                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>লগআউট</DropdownMenuItem>
+                <DropdownMenuItem asChild><Link href="/dashboard">ব্যবহারকারী প্যানেল</Link></DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </header>

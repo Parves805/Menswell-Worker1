@@ -13,13 +13,52 @@ import { Users, Scissors, Hourglass, Wallet2, TrendingUp } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
 import Link from 'next/link';
 import React from 'react';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, getDocs } from 'firebase/firestore';
 import { ProductionChart } from '@/components/admin/ProductionChart';
 import { ActivityFeed } from '@/components/admin/ActivityFeed';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Customer, Investment, ProductionEntry, AdvancePayment, Expense } from '@/lib/types';
+import type { Customer, Investment, ProductionEntry, AdvancePayment, Expense, Worker } from '@/lib/types';
+
+// Mock Data
+const mockWorkers: Worker[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker${i+1}/40/40`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2023-01-10T10:00:00Z',
+    basicSalary: 12000,
+    contact: `0170000000${i+1}`,
+}));
+
+const mockExpenses: Expense[] = [
+    { id: 'e1', date: new Date().toISOString(), description: 'বিদ্যুৎ বিল', category: 'Utilities', amount: 8500 },
+    { id: 'e2', date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), description: 'সুতা ক্রয়', category: 'Raw Materials', amount: 15000 },
+];
+
+const mockCustomers: Customer[] = Array.from({ length: 3 }, (_, i) => ({
+    id: `c${i+1}`,
+    name: `কাস্টমার ${i+1}`,
+    contact: `0180000000${i+1}`,
+    address: `Address ${i+1}`,
+    totalBilled: (i+1) * 50000,
+    totalPaid: (i+1) * 45000,
+}));
+
+const mockInvestments: Investment[] = [
+    { id: 'i1', date: new Date().toISOString(), description: 'নতুন মেশিন', amount: 120000, category: 'Investment' },
+];
+
+const mockProductionData = [
+    { date: '2024-07-16', pieces: 1200 },
+    { date: '2024-07-17', pieces: 1500 },
+    { date: '2024-07-18', pieces: 1300 },
+    { date: '2024-07-19', pieces: 1800 },
+    { date: '2024-07-20', pieces: 1650 },
+    { date: '2024-07-21', pieces: 1700 },
+    { date: '2024-07-22', pieces: 2100 },
+];
+
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -31,41 +70,22 @@ const formatCurrency = (amount: number) => {
 };
 
 export default function AdminDashboardPage() {
-  const firestore = useFirestore();
-  const { user } = useUser();
+  const workers = mockWorkers;
+  const isLoadingWorkers = false;
+  const expenses = mockExpenses;
+  const isLoadingExpenses = false;
+  const customers = mockCustomers;
+  const isLoadingCustomers = false;
+  const investments = mockInvestments;
+  const isLoadingInvestments = false;
 
-  const workersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'workers') : null),
-    [firestore]
-  );
-  const { data: workers, isLoading: isLoadingWorkers } = useCollection(workersQuery);
-  
-  const expensesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'expenses')) : null),
-    [firestore]
-  );
-  const { data: expenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
-  
-  const customersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'customers') : null),
-    [firestore]
-  );
-  const { data: customers, isLoading: isLoadingCustomers } = useCollection<Customer>(customersQuery);
-  
-  const investmentsQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'investments') : null),
-    [firestore]
-  );
-  const { data: investments, isLoading: isLoadingInvestments } = useCollection<Investment>(investmentsQuery);
+  const totalPieces = mockProductionData.reduce((sum, item) => sum + item.pieces, 0);
+  const totalAdvance = 25000; // Mock value
+  const productionData = mockProductionData;
 
 
-  const [productionData, setProductionData] = React.useState<{ date: string; pieces: number }[]>([]);
-  const [totalPieces, setTotalPieces] = React.useState(0);
-  const [totalAdvance, setTotalAdvance] = React.useState(0);
-  
   const {totalExpenses, monthlyExpenses} = React.useMemo(() => {
     if (!expenses) return { totalExpenses: 0, monthlyExpenses: 0 };
-
     const now = new Date();
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     
@@ -92,60 +112,16 @@ export default function AdminDashboardPage() {
   }, [investments]);
 
 
-  const fetchProductionAndAdvanceData = React.useCallback(async () => {
-    if (!firestore || !workers) return;
-
-    let totalPcs = 0;
-    let totalAdv = 0;
-    const prodDataMap = new Map<string, number>();
-
-    for (const worker of workers) {
-      const prodQuery = query(collection(firestore, 'workers', worker.id, 'productionEntries'));
-      const advQuery = query(collection(firestore, 'workers', worker.id, 'advancePayments'));
-      
-      const [prodSnapshot, advSnapshot] = await Promise.all([
-          getDocs(prodQuery),
-          getDocs(advQuery)
-      ]);
-
-      prodSnapshot.forEach(doc => {
-          const data = doc.data() as ProductionEntry;
-          totalPcs += data.pieceCount || 0;
-          const dateStr = new Date(data.date).toLocaleDateString('en-CA');
-          prodDataMap.set(dateStr, (prodDataMap.get(dateStr) || 0) + (data.pieceCount || 0));
-      });
-
-      advSnapshot.forEach(doc => {
-          const data = doc.data() as AdvancePayment;
-          totalAdv += data.amount || 0;
-      });
-    }
-    
-    const prodData = Array.from(prodDataMap.entries()).map(([date, pieces]) => ({ date, pieces }));
-
-    setTotalPieces(totalPcs);
-    setTotalAdvance(totalAdv);
-    setProductionData(prodData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
-  }, [firestore, workers]);
-
-
-  React.useEffect(() => {
-    if (workers) {
-        fetchProductionAndAdvanceData();
-    }
-  }, [workers, fetchProductionAndAdvanceData]);
-
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
             <Avatar className="h-12 w-12 hidden sm:flex">
-                <AvatarImage src={user?.photoURL ?? undefined} />
-                <AvatarFallback>{user?.displayName?.charAt(0) ?? 'A'}</AvatarFallback>
+                <AvatarImage src={"https://picsum.photos/seed/admin/40/40"} />
+                <AvatarFallback>A</AvatarFallback>
             </Avatar>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight">স্বাগতম, {user?.displayName ?? 'অ্যাডমিন'}!</h1>
+              <h1 className="text-2xl font-bold tracking-tight">স্বাগতম, অ্যাডমিন!</h1>
               <p className="text-muted-foreground">আপনার ফ্যাক্টরির কার্যক্রমের সারসংক্ষেপ।</p>
             </div>
         </div>

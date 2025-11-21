@@ -18,13 +18,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import type { AdvancePayment } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TakaIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+
+// Mock Data
+const mockAdvances: AdvancePayment[] = [
+    { id: '1', workerId: 'w1', date: '2024-05-20T10:00:00Z', amount: 5000, deducted: true },
+    { id: '2', workerId: 'w1', date: '2024-06-15T11:00:00Z', amount: 2500, deducted: false },
+    { id: '3', workerId: 'w1', date: '2024-04-10T09:00:00Z', amount: 8000, deducted: true },
+];
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -36,18 +41,8 @@ const formatCurrency = (amount: number) => {
 };
 
 export default function AdvancesPage() {
-  const { user } = useUser();
-  const firestore = useFirestore();
-
-  const advancesQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return query(
-      collection(firestore, 'workers', user.uid, 'advancePayments'),
-      orderBy('date', 'desc')
-    );
-  }, [user, firestore]);
-
-  const { data: allAdvances, isLoading } = useCollection<AdvancePayment>(advancesQuery);
+  const allAdvances = mockAdvances;
+  const isLoading = false;
 
   return (
     <Card>

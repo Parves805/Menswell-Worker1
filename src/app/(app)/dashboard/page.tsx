@@ -21,12 +21,21 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 import { RecentProductionTable } from '@/components/RecentProductionTable';
-import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, query, where, Timestamp, orderBy, doc } from 'firebase/firestore';
 import React from 'react';
-import { ProductionEntry, AdvancePayment, SliderImage, Expense, Worker } from '@/lib/types';
+import { SliderImage } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+
+// Mock data
+const mockWorkerData = {
+    name: "কর্মচারী",
+};
+
+const mockSliderImages: SliderImage[] = [
+    { id: '1', title: 'নতুন গ্রীষ্মকালীন সংগ্রহ', description: 'আরামদায়ক এবং স্টাইলিশ পোশাক', imageUrl: 'https://picsum.photos/seed/summer-collection/1200/500', link: '#', createdAt: new Date().toISOString() },
+    { id: '2', title: 'বিশেষ ছাড়!', description: 'নির্বাচিত পোশাকে ৩০% পর্যন্ত ছাড়', imageUrl: 'https://picsum.photos/seed/special-offer/1200/500', link: '#', createdAt: new Date().toISOString() },
+    { id: '3', title: 'উৎসবের আমেজ', description: 'ঈদের জন্য আমাদের নতুন ডিজাইন দেখুন', imageUrl: 'https://picsum.photos/seed/eid-collection/1200/500', link: '#', createdAt: new Date().toISOString() },
+]
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -38,72 +47,17 @@ const formatCurrency = (amount: number) => {
 };
 
 export default function DashboardPage() {
-  const { user } = useUser();
-  const firestore = useFirestore();
+  const isLoadingWorker = false;
+  const workerData = mockWorkerData;
 
-  const workerDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'workers', user.uid);
-  }, [firestore, user]);
-  const { data: workerData, isLoading: isLoadingWorker } = useDoc<Worker>(workerDocRef);
-
-  const firstDayOfMonth = React.useMemo(() => {
-    const date = new Date();
-    date.setDate(1);
-    date.setHours(0, 0, 0, 0);
-    return date;
-  }, []);
-
-  const allEntriesQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return query(
-        collection(firestore, 'workers', user.uid, 'productionEntries')
-    );
-  }, [user, firestore]);
-
-  const advancePaymentsQuery = useMemoFirebase(() => {
-      if(!user || !firestore) return null;
-      return query(
-          collection(firestore, 'workers', user.uid, 'advancePayments')
-      );
-  }, [user, firestore]);
-
-  const sliderImagesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'sliderImages'), orderBy('createdAt', 'desc'));
-  }, [firestore]);
+  const isLoadingAllEntries = false;
+  const isLoadingAdvances = false;
+  const sliderImages = mockSliderImages;
+  const isLoadingSlider = false;
   
-  const { data: allEntries, isLoading: isLoadingAllEntries } = useCollection<ProductionEntry>(allEntriesQuery);
-  const { data: allAdvances, isLoading: isLoadingAdvances } = useCollection<AdvancePayment>(advancePaymentsQuery);
-  const { data: sliderImages, isLoading: isLoadingSlider } = useCollection<SliderImage>(sliderImagesQuery);
-
-  const totalProductionEarnings = React.useMemo(() => {
-    if (!allEntries) return 0;
-    return allEntries.reduce((sum, entry) => sum + (entry.total || 0), 0);
-  }, [allEntries]);
-  
-  const totalAdvanceTaken = React.useMemo(() => {
-    if (!allAdvances) return 0;
-    return allAdvances.reduce((sum, advance) => sum + (advance.amount || 0), 0);
-  }, [allAdvances]);
-
-  const netEarnings = React.useMemo(() => {
-    return totalProductionEarnings - totalAdvanceTaken;
-  }, [totalProductionEarnings, totalAdvanceTaken]);
-  
-  const monthlyProduction = React.useMemo(() => {
-    if (!allEntries) return 0;
-    return allEntries
-      .filter(entry => new Date(entry.date) >= firstDayOfMonth)
-      .reduce((sum, entry) => sum + (entry.pieceCount || 0), 0);
-  }, [allEntries, firstDayOfMonth]);
-  
-  const monthlyAdvance = React.useMemo(() => {
-    if (!allAdvances) return 0;
-    return allAdvances
-        .filter(advance => new Date(advance.date) >= firstDayOfMonth)
-        .reduce((sum, advance) => sum + advance.amount, 0);
-  }, [allAdvances, firstDayOfMonth]);
+  const netEarnings = 15500;
+  const monthlyProduction = 1250;
+  const monthlyAdvance = 3000;
 
 
   return (

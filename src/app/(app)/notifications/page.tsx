@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -9,47 +10,28 @@ import {
 } from '@/components/ui/card';
 import { Bell, Circle } from 'lucide-react';
 import Image from 'next/image';
-import {
-  useCollection,
-  useFirestore,
-  useUser,
-  useMemoFirebase,
-  updateDocumentNonBlocking,
-} from '@/firebase';
-import { collection, query, doc, orderBy } from 'firebase/firestore';
 import type { Notification } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import React, { useEffect, useState } from 'react';
 
+// Mock data
+const mockNotifications: Notification[] = [
+    { id: '1', workerId: 'w1', title: 'বেতন আপডেট', message: 'আপনার জুন মাসের বেতন পরিশোধ করা হয়েছে।', createdAt: '2024-07-01T10:00:00Z', isRead: false },
+    { id: '2', workerId: 'w1', title: 'অগ্রিম অনুরোধ অনুমোদিত', message: 'আপনার ৩,০০০ টাকার অগ্রিম অনুরোধ অনুমোদিত হয়েছে।', createdAt: '2024-06-28T14:00:00Z', isRead: true, imageUrl: 'https://picsum.photos/seed/approval/400/200' },
+    { id: '3', workerId: 'w1', title: 'উৎসবের বোনাস', message: 'ঈদ-উল-আযহা উপলক্ষে সকল কর্মীকে ৫,০০০ টাকা বোনাস দেওয়া হবে।', createdAt: '2024-06-10T11:00:00Z', isRead: true },
+    { id: '4', workerId: 'w1', title: 'জরুরী মিটিং', message: 'আগামীকাল সকাল ১০টায় সকল কর্মীর উপস্থিতি বাধ্যতামূলক।', createdAt: '2024-07-22T18:00:00Z', isRead: false },
+];
+
 export default function NotificationsPage() {
-  const { user } = useUser();
-  const firestore = useFirestore();
-  const [sortedNotifications, setSortedNotifications] = useState<Notification[] | null>(null);
-
-  const notificationsQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return query(
-      collection(firestore, 'workers', user.uid, 'notifications'),
-      orderBy('createdAt', 'desc')
-    );
-  }, [user, firestore]);
-
-  const { data: notifications, isLoading } =
-    useCollection<Notification>(notificationsQuery);
-
-  useEffect(() => {
-    if (notifications) {
-      // The data is already sorted by the query
-      setSortedNotifications(notifications);
-    }
-  }, [notifications]);
-
+  const [sortedNotifications, setSortedNotifications] = useState<Notification[] | null>(mockNotifications);
+  const isLoading = false;
 
   const handleNotificationClick = (notification: Notification) => {
-    if (!notification.isRead && firestore && notification.id && user) {
-      const notifDocRef = doc(firestore, 'workers', user.uid, 'notifications', notification.id);
-      updateDocumentNonBlocking(notifDocRef, { isRead: true });
+    if (!notification.isRead) {
+      setSortedNotifications(prev => 
+        prev?.map(n => n.id === notification.id ? { ...n, isRead: true } : n) || null
+      );
     }
   };
 

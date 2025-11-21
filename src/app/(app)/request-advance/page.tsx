@@ -14,21 +14,16 @@ import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/DatePicker';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
-import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
 
 export default function RequestAdvancePage() {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useUser();
-
   const [amount, setAmount] = useState(0);
   const [date, setDate] = useState<Date|undefined>(new Date());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!date || !user || amount <= 0 || !firestore) {
+    if (!date || amount <= 0) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -38,34 +33,23 @@ export default function RequestAdvancePage() {
     }
     setIsSubmitting(true);
 
-    const newRequest = {
+    console.log({
       date: date.toISOString(),
-      workerId: user.uid,
-      workerName: user.displayName,
       amount: amount,
       status: 'pending',
       requestedAt: new Date().toISOString(),
-    };
-    
-    const requestsColRef = collection(firestore, 'advancePaymentRequests');
+    });
 
-    addDocumentNonBlocking(requestsColRef, newRequest)
-        .then(() => {
-            toast({
-              title: 'অনুরোধ সফল হয়েছে',
-              description: `আপনার অগ্রিম টাকার অনুরোধ সফলভাবে পাঠানো হয়েছে।`,
-            });
-            // Reset form
-            setAmount(0);
-            setDate(new Date());
-        })
-        .catch(err => {
-            console.error("Error adding document: ", err);
-            toast({ variant: 'destructive', title: 'ত্রুটি', description: 'আপনার অনুরোধ পাঠানোর সময় একটি সমস্যা হয়েছে।' });
-        })
-        .finally(() => {
-            setIsSubmitting(false);
+    setTimeout(() => {
+        toast({
+          title: 'অনুরোধ সফল হয়েছে',
+          description: `আপনার অগ্রিম টাকার অনুরোধ সফলভাবে পাঠানো হয়েছে।`,
         });
+        // Reset form
+        setAmount(0);
+        setDate(new Date());
+        setIsSubmitting(false);
+    }, 1000);
   };
 
   const formatCurrency = (value: number) => {

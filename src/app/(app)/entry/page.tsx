@@ -21,16 +21,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useState, useEffect } from 'react';
-import { useCollection, useFirestore, useMemoFirebase, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
 import type { Category } from '@/lib/types';
 
+// Mock Data
+const mockCategories: Category[] = [
+    { id: 'c1', name: 'টি-শার্ট', rate: 10 },
+    { id: 'c2', name: 'পোলো শার্ট', rate: 12 },
+    { id: 'c3', name: 'শার্ট', rate: 25 },
+    { id: 'c4', name: 'প্যান্ট', rate: 30 },
+];
 
 export default function EntryPage() {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user } = useUser();
-
   const [pieces, setPieces] = useState(0);
   const [rate, setRate] = useState(0);
   const [total, setTotal] = useState(0);
@@ -38,11 +40,8 @@ export default function EntryPage() {
   const [date, setDate] = useState<Date|undefined>(new Date());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const categoriesQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'categories') : null),
-    [firestore]
-  );
-  const { data: categories, isLoading: isLoadingCategories } = useCollection<Category>(categoriesQuery);
+  const categories = mockCategories;
+  const isLoadingCategories = false;
 
   useEffect(() => {
     const calculatedTotal = pieces * rate;
@@ -63,7 +62,7 @@ export default function EntryPage() {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!date || !user || !selectedCategoryId || pieces <= 0 || !firestore) {
+    if (!date || !selectedCategoryId || pieces <= 0) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -80,39 +79,28 @@ export default function EntryPage() {
         return;
     }
 
-    const newRequest = {
+    console.log({
       date: date.toISOString(),
-      workerId: user.uid,
-      workerName: user.displayName,
       categoryId: selectedCategoryId,
       categoryName: category.name,
       pieceCount: pieces,
       rate,
       total,
-      status: 'pending', // Add status for the request
+      status: 'pending',
       requestedAt: new Date().toISOString(),
-    };
-    
-    const requestsColRef = collection(firestore, 'productionEntryRequests');
+    });
 
-    addDocumentNonBlocking(requestsColRef, newRequest)
-        .then(() => {
-            toast({
-              title: 'অনুরোধ সফল হয়েছে',
-              description: `আপনার এন্ট্রির অনুরোধ সফলভাবে পাঠানো হয়েছে।`,
-            });
-            // Reset form
-            setSelectedCategoryId('');
-            setPieces(0);
-            setDate(new Date());
-        })
-        .catch(err => {
-            console.error("Error adding document: ", err);
-            toast({ variant: 'destructive', title: 'ত্রুটি', description: 'আপনার অনুরোধ পাঠানোর সময় একটি সমস্যা হয়েছে।' });
-        })
-        .finally(() => {
-            setIsSubmitting(false);
+    setTimeout(() => {
+        toast({
+          title: 'অনুরোধ সফল হয়েছে',
+          description: `আপনার এন্ট্রির অনুরোধ সফলভাবে পাঠানো হয়েছে।`,
         });
+        // Reset form
+        setSelectedCategoryId('');
+        setPieces(0);
+        setDate(new Date());
+        setIsSubmitting(false);
+    }, 1000);
   };
 
   const formatCurrency = (amount: number) => {

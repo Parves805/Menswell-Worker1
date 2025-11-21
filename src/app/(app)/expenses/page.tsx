@@ -18,34 +18,25 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, useUser, useDoc } from '@/firebase';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
 import type { Expense, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Wallet2, PlusCircle, Download, Calendar as CalendarIcon } from 'lucide-react';
+import { Wallet2, Download } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { DatePicker } from '@/components/DatePicker';
-import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import Link from 'next/link';
-import { DateRange } from 'react-day-picker';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
-import { Calendar } from '@/components/ui/calendar';
-import { format } from 'date-fns';
-import { bn } from 'date-fns/locale';
 
+// Mock data
+const mockExpenses: Expense[] = [
+    { id: '1', date: '2024-07-22T10:00:00Z', description: 'কর্মচারী ১ কে অগ্রিম', category: 'Advance Payment', amount: 5000 },
+    { id: '2', date: '2024-07-21T10:00:00Z', description: 'বিদ্যুৎ বিল', category: 'Utilities', amount: 3500 },
+    { id: '3', date: '2024-06-20T10:00:00Z', description: 'কাপড় ক্রয়', category: 'Raw Materials', amount: 25000 },
+];
+
+const mockSettings: AppSettings = {
+    companyName: 'মেনসওয়েল',
+    companyAddress: '১২৩, প্রধান সড়ক, ঢাকা-১২১৬'
+};
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -57,34 +48,20 @@ const formatCurrency = (amount: number) => {
 };
 
 export default function ExpensesPage() {
-  const firestore = useFirestore();
-  const { user } = useUser();
-  const [key, setKey] = useState(0); // To force re-fetch
   const printRef = useRef<HTMLDivElement>(null);
-  const [dateRange, setDateRange] = useState<DateRange | undefined>();
-
-
-  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  
+  const settings = mockSettings;
   const companyName = settings?.companyName || '';
   const companyAddress = settings?.companyAddress || '১২৩, প্রধান সড়ক, ঢাকা-১২১৬';
-
-
+  
+  const allExpenses = mockExpenses;
+  const isLoading = false;
+  
   const firstDayOfMonth = useMemo(() => {
     const date = new Date();
     return new Date(date.getFullYear(), date.getMonth(), 1);
   }, []);
 
-  const expensesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(
-      collection(firestore, 'expenses'),
-      orderBy('date', 'desc')
-    );
-  }, [firestore, key]);
-
-  const { data: allExpenses, isLoading } = useCollection<Expense>(expensesQuery);
-  
   const monthlyTotal = useMemo(() => {
     if (!allExpenses) return 0;
     const currentMonthExpenses = allExpenses.filter(
@@ -98,11 +75,6 @@ export default function ExpensesPage() {
     return allExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   }, [allExpenses]);
 
-
-  const handleExpenseAdded = () => {
-    setKey(prev => prev + 1);
-  }
-
   const handleDownloadPdf = async () => {
     const element = printRef.current;
     if (!element) return;
@@ -111,7 +83,6 @@ export default function ExpensesPage() {
     element.style.left = '-9999px';
     element.style.opacity = '1';
     element.style.width = '800px';
-
 
     const canvas = await html2canvas(element, {
         scale: 2,
@@ -124,7 +95,6 @@ export default function ExpensesPage() {
     element.style.left = '0';
     element.style.opacity = '0';
     element.style.width = 'auto';
-
 
     const data = canvas.toDataURL('image/png');
 
@@ -148,7 +118,6 @@ export default function ExpensesPage() {
                 <h1 className='text-2xl font-bold'>{companyName}</h1>
                 <p className='text-sm'>{companyAddress}</p>
                 <h2 className='text-xl font-bold mt-2'>খরচের বিস্তারিত হিসাব</h2>
-                <p className='text-sm'>কর্মী: {user?.displayName}</p>
                 <p className='text-sm'>রিপোর্টের তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
             </div>
             
@@ -253,7 +222,3 @@ export default function ExpensesPage() {
     </div>
   );
 }
-
-    
-
-    

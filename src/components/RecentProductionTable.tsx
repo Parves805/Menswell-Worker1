@@ -22,13 +22,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Image as ImageIcon } from 'lucide-react';
-import {
-  useCollection,
-  useFirestore,
-  useUser,
-  useMemoFirebase,
-} from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
 import type { ProductionEntry } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -40,6 +33,15 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 
+// Mock Data
+const mockRecentEntries: ProductionEntry[] = [
+    { id: '1', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-22T10:00:00Z', categoryId: 'c1', categoryName: 'টি-শার্ট', pieceCount: 150, rate: 10, total: 1500, categoryImageUrl: 'https://picsum.photos/seed/tshirt/64/64' },
+    { id: '2', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-21T10:00:00Z', categoryId: 'c2', categoryName: 'পোলো শার্ট', pieceCount: 120, rate: 12, total: 1440, categoryImageUrl: 'https://picsum.photos/seed/polo/64/64' },
+    { id: '3', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-20T10:00:00Z', categoryId: 'c1', categoryName: 'টি-শার্ট', pieceCount: 100, rate: 10, total: 1000, categoryImageUrl: 'https://picsum.photos/seed/tshirt/64/64' },
+    { id: '4', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-19T10:00:00Z', categoryId: 'c3', categoryName: 'শার্ট', pieceCount: 80, rate: 25, total: 2000, categoryImageUrl: 'https://picsum.photos/seed/shirt/64/64' },
+    { id: '5', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-18T10:00:00Z', categoryId: 'c2', categoryName: 'পোলো শার্ট', pieceCount: 90, rate: 12, total: 1080, categoryImageUrl: 'https://picsum.photos/seed/polo/64/64' },
+];
+
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
         style: 'currency',
@@ -50,23 +52,9 @@ const formatCurrency = (amount: number) => {
 };
 
 export function RecentProductionTable() {
-  const { user } = useUser();
-  const firestore = useFirestore();
-  const [selectedEntry, setSelectedEntry] = useState<ProductionEntry | null>(
-    null
-  );
-
-  const entriesQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return query(
-      collection(firestore, 'workers', user.uid, 'productionEntries'),
-      orderBy('date', 'desc'),
-      limit(5)
-    );
-  }, [user, firestore]);
-
-  const { data: recentEntries, isLoading } =
-    useCollection<ProductionEntry>(entriesQuery);
+  const [selectedEntry, setSelectedEntry] = useState<ProductionEntry | null>(null);
+  const recentEntries = mockRecentEntries;
+  const isLoading = false;
 
   const handleRowClick = (entry: ProductionEntry) => {
     setSelectedEntry(entry);

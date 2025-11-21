@@ -18,8 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
 import type { ProductionEntry, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Eye, Scissors, Download, Calendar as CalendarIcon } from 'lucide-react';
@@ -34,6 +32,18 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { bn } from 'date-fns/locale';
 
+// Mock Data
+const mockAllEntries: ProductionEntry[] = [
+    { id: '1', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-20T10:00:00Z', categoryId: 'c1', categoryName: 'টি-শার্ট', pieceCount: 150, rate: 10, total: 1500, categoryImageUrl: 'https://picsum.photos/seed/tshirt/64/64' },
+    { id: '2', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-19T10:00:00Z', categoryId: 'c2', categoryName: 'পোলো শার্ট', pieceCount: 120, rate: 12, total: 1440, categoryImageUrl: 'https://picsum.photos/seed/polo/64/64' },
+    { id: '3', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-19T10:00:00Z', categoryId: 'c1', categoryName: 'টি-শার্ট', pieceCount: 100, rate: 10, total: 1000, categoryImageUrl: 'https://picsum.photos/seed/tshirt/64/64' },
+    { id: '4', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-18T10:00:00Z', categoryId: 'c3', categoryName: 'শার্ট', pieceCount: 80, rate: 25, total: 2000, categoryImageUrl: 'https://picsum.photos/seed/shirt/64/64' },
+];
+
+const mockSettings: AppSettings = {
+    companyName: 'মেনসওয়েল',
+    companyAddress: '১২৩, প্রধান সড়ক, ঢাকা-১২১৬'
+};
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -54,26 +64,15 @@ interface CategorySummary {
 }
 
 export default function AllEntriesPage() {
-  const { user } = useUser();
-  const firestore = useFirestore();
   const printRef = useRef<HTMLDivElement>(null);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
-  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  const settings = mockSettings;
   const companyName = settings?.companyName || '';
   const companyAddress = settings?.companyAddress || '১২৩, প্রধান সড়ক, ঢাকা-১২১৬';
+  const allEntries = mockAllEntries;
+  const isLoading = false;
 
-
-  const entriesQuery = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return query(
-      collection(firestore, 'workers', user.uid, 'productionEntries'),
-      orderBy('date', 'desc')
-    );
-  }, [user, firestore]);
-
-  const { data: allEntries, isLoading } = useCollection<ProductionEntry>(entriesQuery);
 
   const filteredEntriesForPdf = useMemo(() => {
     if (!allEntries) return [];
@@ -214,7 +213,7 @@ export default function AllEntriesPage() {
                 <h1 className='text-2xl font-bold'>{companyName}</h1>
                 <p className='text-sm'>{companyAddress}</p>
                 <h2 className='text-xl font-bold mt-2'>সকল কাজের বিস্তারিত হিসাব</h2>
-                <p className='text-sm'>কর্মী: {user?.displayName}</p>
+                <p className='text-sm'>কর্মী: কর্মী ১</p>
                 {dateRange?.from && dateRange?.to ? (
                     <p className='text-sm'>রিপোর্টের সময়কাল: {format(dateRange.from, "d MMM, yyyy", { locale: bn })} - {format(dateRange.to, "d MMM, yyyy", { locale: bn })}</p>
                 ) : (
@@ -387,7 +386,3 @@ export default function AllEntriesPage() {
     </div>
   );
 }
-
-    
-
-    

@@ -12,20 +12,26 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useFirestore, useAuth, useDoc, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { Eye, EyeOff } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { useState, useEffect, ChangeEvent } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { updateProfile } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
 import type { Worker } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
+// Mock data
+const mockWorkerData: Worker = {
+    id: 'w1',
+    name: 'আব্দুল করিম',
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2022-01-15T10:00:00Z',
+    basicSalary: 12000,
+    contact: '01700000000',
+    photoUrl: 'https://picsum.photos/seed/worker-abdul/200/200',
+};
+
 export default function ProfilePage() {
-  const { user } = useUser();
-  const auth = useAuth();
-  const firestore = useFirestore();
   const { toast } = useToast();
   
   const [name, setName] = useState('');
@@ -36,57 +42,32 @@ export default function ProfilePage() {
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
 
-  const workerDocRef = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return doc(firestore, 'workers', user.uid);
-  }, [firestore, user]);
-
-  const { data: workerData, isLoading: isLoadingWorker } = useDoc<Worker>(workerDocRef);
+  const workerData = mockWorkerData;
+  const isLoadingWorker = false;
   
   useEffect(() => {
     if(workerData) {
         setName(workerData.name || '');
-        setPhone(workerData.contact || user?.phoneNumber || '');
-        setPhotoUrl(workerData.photo || user?.photoURL || '');
-    } else if (user) {
-        setName(user.displayName || '');
-        setPhone(user.phoneNumber || '');
-        setPhotoUrl(user.photoURL || '');
+        setPhone(workerData.contact || '');
+        setPhotoUrl(workerData.photoUrl || '');
     }
-  }, [workerData, user]);
+  }, [workerData]);
 
 
-  if (!user || isLoadingWorker) {
+  if (isLoadingWorker) {
     return <p>লোড হচ্ছে...</p>;
   }
 
   const handleSaveChanges = async () => {
-    if (!user || !auth) return;
     setIsSaving(true);
-    try {
-        // Update Firebase Auth profile
-        await updateProfile(user, { displayName: name, photoURL: photoUrl });
-
-        // Update Firestore document
-        if (workerDocRef) {
-            updateDocumentNonBlocking(workerDocRef, { name, contact: phone, photo: photoUrl });
-        }
-        
+    console.log({ name, phone, photoUrl });
+    setTimeout(() => {
         toast({
             title: 'প্রোফাইল আপডেট হয়েছে',
             description: 'আপনার তথ্য সফলভাবে সংরক্ষণ করা হয়েছে।',
         });
-
-    } catch (error) {
-        console.error("Error updating profile:", error);
-        toast({
-            variant: "destructive",
-            title: "আপডেট ব্যর্থ হয়েছে",
-            description: "প্রোফাইল আপডেট করার সময় একটি সমস্যা হয়েছে।"
-        });
-    } finally {
         setIsSaving(false);
-    }
+    }, 1000);
   }
   
   const currentUserPhoto = photoUrl || '';
@@ -109,7 +90,7 @@ export default function ProfilePage() {
                   key={currentUserPhoto}
                 />
                 <AvatarFallback>
-                  {name?.charAt(0) ?? user.email?.charAt(0)}
+                  {name?.charAt(0)}
                 </AvatarFallback>
               </Avatar>
             <div className="text-center sm:text-left">
@@ -140,7 +121,7 @@ export default function ProfilePage() {
                 <Input
                   id="email"
                   type="email"
-                  defaultValue={user.email ?? ''}
+                  defaultValue={"worker@example.com"}
                   disabled
                 />
               </div>
@@ -218,5 +199,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,10 +11,8 @@ export default function SettingsPage() {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [emailNotifications, setEmailNotifications] = useState(true);
 
-    // In a real app, you would also handle theme switching logic for dark mode.
     const handleDarkModeToggle = (checked: boolean) => {
         setIsDarkMode(checked);
-        // Add logic to toggle dark mode theme here, e.g., by adding/removing a class on the body.
         if (checked) {
             document.documentElement.classList.add('dark');
         } else {

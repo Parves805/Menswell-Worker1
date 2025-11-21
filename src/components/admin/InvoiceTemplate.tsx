@@ -24,8 +24,11 @@ const formatCurrency = (amount: number, showSymbol = true) => {
 
 export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ sale, customer, settings }) => {
     const subtotal = sale.items.reduce((acc, item) => acc + item.quantity * item.price, 0);
-    const taxAmount = subtotal * ((sale.taxRate || 0) / 100);
-    const total = subtotal - (sale.discount || 0) + taxAmount + (sale.shipping || 0);
+    const taxRate = sale.taxRate || 0;
+    const discount = sale.discount || 0;
+    const shipping = sale.shipping || 0;
+    const taxAmount = subtotal * (taxRate / 100);
+    const total = subtotal - discount + taxAmount + shipping;
     const balanceDue = total - (sale.amountPaid || 0);
 
 
@@ -96,28 +99,37 @@ export const InvoiceTemplate: React.FC<InvoiceTemplateProps> = ({ sale, customer
                 <span>Subtotal</span>
                 <span>{formatCurrency(subtotal)}</span>
             </div>
-            {sale.discount > 0 && (
+            {discount > 0 && (
                 <div className="flex justify-between">
                     <span>Discount</span>
-                    <span className="text-green-600">-{formatCurrency(sale.discount)}</span>
+                    <span className="text-green-600">-{formatCurrency(discount)}</span>
                 </div>
             )}
-             {sale.taxRate > 0 && (
+             {taxRate > 0 && (
                 <div className="flex justify-between">
-                    <span>Tax ({sale.taxRate}%)</span>
+                    <span>Tax ({taxRate}%)</span>
                     <span>{formatCurrency(taxAmount)}</span>
                 </div>
             )}
-             {sale.shipping > 0 && (
+             {shipping > 0 && (
                 <div className="flex justify-between">
                     <span>Shipping</span>
-                    <span>{formatCurrency(sale.shipping)}</span>
+                    <span>{formatCurrency(shipping)}</span>
                 </div>
             )}
             <div className="border-t border-gray-300 my-2"></div>
+             <div className="flex justify-between text-lg">
+                <span>Total</span>
+                <span>{formatCurrency(total)}</span>
+            </div>
+             <div className="flex justify-between text-lg">
+                <span>Amount Paid</span>
+                <span className="text-green-600">-{formatCurrency(sale.amountPaid)}</span>
+            </div>
+            <div className="border-t-2 border-gray-800 my-2"></div>
             <div className="flex justify-between bg-gray-800 text-white p-3 rounded-lg">
-                <span className="font-bold text-lg">Balance Due</span>
-                <span className="font-bold text-lg">{formatCurrency(balanceDue)}</span>
+                <span className="font-bold text-xl">Balance Due</span>
+                <span className="font-bold text-xl">{formatCurrency(balanceDue)}</span>
             </div>
         </div>
       </div>

@@ -108,7 +108,7 @@ export type ChatMessage = {
     id: string;
     text: string;
     senderId: string;
-    timestamp: any; // Firestore ServerTimestamp or Date
+    timestamp: any; // Can be Date or ISO string
     isRead: boolean;
 };
 
@@ -173,7 +173,7 @@ export type SliderImage = {
   description?: string;
   imageUrl: string;
   link?: string;
-  createdAt: any; // Firestore ServerTimestamp or Date
+  createdAt: any; // Can be Date or ISO string
 }
 
 export type ActivityLog = {
@@ -217,5 +217,3 @@ export type Payment = {
     amount: number;
     notes?: string;
 }
-
-    

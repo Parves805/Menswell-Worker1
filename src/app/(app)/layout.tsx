@@ -6,13 +6,11 @@ import {
   Home,
   PlusSquare,
   MessageCircle,
-  User,
   Wallet2,
-  LogOut,
-  Scissors,
   Bell,
   PanelLeft,
-  ExternalLink,
+  User,
+  Scissors
 } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
 import {
@@ -20,23 +18,12 @@ import {
   SheetContent,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import type { NavItem, AppSettings } from '@/lib/types';
-import { useAuth, useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
-import { cn, HSLToHex } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import { doc } from 'firebase/firestore';
+import type { NavItem } from '@/lib/types';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -54,54 +41,12 @@ const bottomNavItems: NavItem[] = [
     { title: 'অ্যাকাউন্ট', href: '/profile', icon: <User /> },
 ]
 
-const ADMIN_EMAIL = 'mafuz@gmail.com';
-
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const auth = useAuth();
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
   const pathname = usePathname();
-  const firestore = useFirestore();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const companyName = "মেনসওয়েল";
+  const companyLogo = null; // Placeholder
 
-  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
-  
-  const companyName = settings?.companyName || '';
-  const companyLogo = settings?.logoUrl ? <Image src={settings.logoUrl} alt={companyName || 'Company Logo'} width={32} height={32} /> : null;
-
-  React.useEffect(() => {
-    if (settings?.themeColor) {
-        const primaryHSL = `${settings.themeColor.h} ${settings.themeColor.s}% ${settings.themeColor.l}%`;
-        document.documentElement.style.setProperty('--primary', primaryHSL);
-    }
-  }, [settings]);
-  
-   React.useEffect(() => {
-    if (isUserLoading) {
-      return; 
-    }
-    if (!user) {
-      router.replace('/login');
-    } else if (user.email === ADMIN_EMAIL) {
-      router.replace('/admin/dashboard'); 
-    }
-  }, [user, isUserLoading, router]);
-
-  const handleLogout = React.useCallback(() => {
-    if (auth) {
-      auth.signOut().then(() => router.replace('/login'));
-    }
-  }, [auth, router]);
-  
-  if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>লোড হচ্ছে...</p>
-      </div>
-    );
-  }
-  
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
@@ -169,51 +114,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
           <div className="ml-auto flex items-center gap-4">
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full">
-                  <Bell />
-                  <span className="sr-only">নোটিফিকেশন</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                 <DropdownMenuLabel>নোটিফিকেশন</DropdownMenuLabel>
-                 <DropdownMenuSeparator />
-                 <DropdownMenuItem asChild><Link href="/notifications">সকল নোটিফিকেশন দেখুন</Link></DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-3 cursor-pointer p-1 h-auto rounded-full hover:bg-muted">
-                    <Avatar className="h-9 w-9">
-                    <AvatarImage src={user.photoURL ?? undefined} alt="ব্যবহারকারীর ছবি" />
-                    <AvatarFallback>{user.displayName?.charAt(0).toUpperCase() ?? user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div className="hidden md:flex flex-col items-start">
-                        <span className="text-sm font-medium text-foreground">{user.displayName}</span>
-                         {user.email && <span className="text-xs text-muted-foreground">{user.email}</span>}
-                    </div>
-                </Button>
-
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{user.displayName ?? user.email}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild><Link href="/profile">প্রোফাইল</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/settings">সেটিংস</Link></DropdownMenuItem>
-                 <DropdownMenuItem asChild>
-                  <Link href="/admin/dashboard" target="_blank" rel="noopener noreferrer">
-                    অ্যাডমিন প্যানেল
-                    <ExternalLink className='ml-auto h-4 w-4'/>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>লগআউট</span>
-                </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+             <Button asChild variant="outline">
+                <Link href="/admin/dashboard">অ্যাডমিন প্যানেল</Link>
+             </Button>
           </div>
         </header>
         <main className="flex-1 overflow-x-hidden p-4 sm:p-6 pb-20 md:pb-6">{children}</main>

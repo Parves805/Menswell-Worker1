@@ -2,22 +2,22 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import type { ActivityLog } from '@/lib/types';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 import { bn } from 'date-fns/locale';
 
+// Mock Data
+const mockActivities: ActivityLog[] = [
+    { id: '1', userId: 'u1', userName: 'অ্যাডমিন', description: 'একটি নতুন কর্মী যোগ করেছেন', timestamp: new Date(Date.now() - 5 * 60 * 1000).toISOString(), activityType: 'create' },
+    { id: '2', userId: 'u2', userName: 'কর্মী ১', description: 'একটি কাজের এন্ট্রি অনুরোধ করেছেন', timestamp: new Date(Date.now() - 15 * 60 * 1000).toISOString(), activityType: 'request' },
+    { id: '3', userId: 'u1', userName: 'অ্যাডমিন', description: 'একটি অগ্রিম অনুরোধ অনুমোদন করেছেন', timestamp: new Date(Date.now() - 30 * 60 * 1000).toISOString(), activityType: 'approve' },
+    { id: '4', userId: 'u3', userName: 'কর্মী ২', description: 'প্রোফাইল তথ্য আপডেট করেছেন', timestamp: new Date(Date.now() - 60 * 60 * 1000).toISOString(), activityType: 'update' },
+];
+
 export function ActivityFeed() {
-  const firestore = useFirestore();
-
-  const activityQuery = useMemoFirebase(
-    () => firestore ? query(collection(firestore, 'activityLogs'), orderBy('timestamp', 'desc'), limit(5)) : null,
-    [firestore]
-  );
-
-  const { data: activities, isLoading } = useCollection<ActivityLog>(activityQuery);
+  const activities = mockActivities;
+  const isLoading = false;
 
   const formatRelativeTime = (isoString: string) => {
     try {

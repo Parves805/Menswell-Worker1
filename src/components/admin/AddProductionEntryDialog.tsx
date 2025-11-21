@@ -22,9 +22,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
 import type { Category, Worker } from '@/lib/types';
+
+// Mock Data
+const mockWorkers: Worker[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker${i+1}/40/40`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2023-01-10T10:00:00Z',
+    basicSalary: 12000,
+    contact: `0170000000${i+1}`,
+}));
+
+const mockCategories: Category[] = [
+    { id: 'c1', name: 'টি-শার্ট', rate: 10 },
+    { id: 'c2', name: 'পোলো শার্ট', rate: 12 },
+    { id: 'c3', name: 'শার্ট', rate: 25 },
+];
+
 
 interface AddProductionEntryDialogProps {
   isOpen: boolean;
@@ -49,7 +66,6 @@ export function AddProductionEntryDialog({
   workerId,
 }: AddProductionEntryDialogProps) {
   const { toast } = useToast();
-  const firestore = useFirestore();
 
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedWorkerId, setSelectedWorkerId] = useState(workerId || '');
@@ -59,17 +75,10 @@ export function AddProductionEntryDialog({
   const [total, setTotal] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const workersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'workers') : null),
-    [firestore]
-  );
-  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
-
-  const categoriesQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'categories') : null),
-    [firestore]
-  );
-  const { data: categories, isLoading: isLoadingCategories } = useCollection<Category>(categoriesQuery);
+  const workers = mockWorkers;
+  const isLoadingWorkers = false;
+  const categories = mockCategories;
+  const isLoadingCategories = false;
 
   useEffect(() => {
     if (workerId) setSelectedWorkerId(workerId);
@@ -100,7 +109,7 @@ export function AddProductionEntryDialog({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!date || !selectedWorkerId || !selectedCategoryId || pieces <= 0 || !firestore) {
+    if (!date || !selectedWorkerId || !selectedCategoryId || pieces <= 0) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -131,22 +140,18 @@ export function AddProductionEntryDialog({
       categoryImageUrl: category.imageUrl || '',
     };
     
-    const entriesColRef = collection(firestore, 'workers', selectedWorkerId, 'productionEntries');
-
-    addDocumentNonBlocking(entriesColRef, newEntry)
-        .then(() => {
-            onEntryAdded(newEntry);
-            toast({
-                title: 'এন্ট্রি সফল হয়েছে',
-                description: `${worker.name}-এর জন্য ${pieces} পিস এন্ট্রি জমা হয়েছে।`,
-            });
-            resetForm();
-            onOpenChange(false);
-        }).catch(err => {
-             toast({ variant: 'destructive', title: 'ত্রুটি', description: 'এন্ট্রি জমা দেওয়ার সময় সমস্যা হয়েছে।' });
-        }).finally(() => {
-            setIsSubmitting(false);
-        })
+    console.log("Submitting new entry:", newEntry);
+    
+    setTimeout(() => {
+        onEntryAdded(newEntry);
+        toast({
+            title: 'এন্ট্রি সফল হয়েছে',
+            description: `${worker.name}-এর জন্য ${pieces} পিস এন্ট্রি জমা হয়েছে।`,
+        });
+        resetForm();
+        onOpenChange(false);
+        setIsSubmitting(false);
+    }, 1000);
   };
 
   return (
