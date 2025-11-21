@@ -138,7 +138,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 {(companyLogo || companyName) && (
                     <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
                         {companyLogo && <div className="h-8 w-8 relative"><Image src={companyLogo} alt="লোগো" fill /></div>}
-                        {companyName && <span className="text-primary">{companyName}</span>}
+                        {companyName && <span className="text-primary text-lg">{companyName}</span>}
                     </Link>
                 )}
                 {mainNavItems.map((item) => (
