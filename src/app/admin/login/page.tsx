@@ -17,12 +17,12 @@ import { useAuth, useUser, FirebaseClientProvider } from '@/firebase';
 import { FormEvent, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
 const ADMIN_EMAIL = 'mafuz@gmail.com';
 
-function AdminLoginPageContent() {
+function AdminLoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
@@ -34,7 +34,6 @@ function AdminLoginPageContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    // If a user is already logged in and is the admin, redirect to the dashboard.
     if (!isUserLoading && user && user.email === ADMIN_EMAIL) {
       router.replace('/admin/dashboard');
     }
@@ -51,7 +50,6 @@ function AdminLoginPageContent() {
       return;
     }
     
-    // Ensure only the admin can attempt to log in through this page
     if (email !== ADMIN_EMAIL) {
         toast({
             variant: 'destructive',
@@ -69,7 +67,6 @@ function AdminLoginPageContent() {
             title: 'লগইন সফল হয়েছে',
             description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
         });
-        // The useEffect hook will handle redirection upon successful login.
     } catch (error: any) {
         let description = "একটি অজানা ত্রুটি ঘটেছে।";
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
@@ -85,7 +82,6 @@ function AdminLoginPageContent() {
     }
   };
 
-  // While loading auth state or if a user is being redirected, show a loading message.
   if (isUserLoading || (user && user.email === ADMIN_EMAIL)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
@@ -94,7 +90,6 @@ function AdminLoginPageContent() {
     );
   }
 
-  // If no user is logged in or a non-admin is logged out, show the login form.
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-muted">
        <Card className="w-full max-w-md shadow-2xl">
@@ -151,10 +146,10 @@ function AdminLoginPageContent() {
 }
 
 
-export default function AdminLoginPage() {
+export default function AdminLoginPageWrapper() {
     return (
         <FirebaseClientProvider>
-            <AdminLoginPageContent />
+            <AdminLoginPage />
         </FirebaseClientProvider>
     )
 }
