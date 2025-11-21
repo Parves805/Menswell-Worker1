@@ -63,14 +63,14 @@ function AdminLoginPage() {
     setIsSubmitting(true);
 
     try {
-        // DEV ONLY: Bypass password for admin
-        await signInWithEmailAndPassword(auth, email, '12345678');
+        // First, try the provided specific password for development
+        await signInWithEmailAndPassword(auth, email, 'Mafuz@123');
         toast({
             title: 'লগইন সফল হয়েছে',
             description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
         });
     } catch (error: any) {
-        // Fallback to actual password if the dummy one fails (e.g. user was not created with it)
+        // Fallback to the password entered by the user if the dev one fails
         try {
             await signInWithEmailAndPassword(auth, email, password);
             toast({
