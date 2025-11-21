@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -91,7 +92,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
+      <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 sm:px-6">
           <div className="flex items-center gap-4">
             <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                 <SheetTrigger asChild>
@@ -133,14 +134,15 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 </nav>
                 </SheetContent>
             </Sheet>
-
+             {(companyLogo || companyName) && (
+                <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
+                    {companyLogo && <div className="h-8 w-8 relative"><Image src={companyLogo} alt="লোগো" fill /></div>}
+                    {companyName && <span className="text-lg text-primary">{companyName}</span>}
+                </Link>
+            )}
+          </div>
+          <div className="flex items-center gap-4">
             <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
-                {(companyLogo || companyName) && (
-                    <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-                        {companyLogo && <div className="h-8 w-8 relative"><Image src={companyLogo} alt="লোগো" fill /></div>}
-                        {companyName && <span className="text-primary text-lg">{companyName}</span>}
-                    </Link>
-                )}
                 {mainNavItems.map((item) => (
                 <Link
                     key={item.href}
@@ -154,8 +156,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                 </Link>
                 ))}
             </nav>
-          </div>
-          <div className="ml-auto flex items-center gap-4">
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
