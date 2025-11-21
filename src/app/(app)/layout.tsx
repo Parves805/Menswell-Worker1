@@ -77,7 +77,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings]);
   
-  React.useEffect(() => {
+   React.useEffect(() => {
     if (isUserLoading) {
       return; // Wait until user status is determined
     }
@@ -94,8 +94,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [auth, router]);
   
-  // While loading or if user is not a regular user, show a loading screen.
-  // This prevents rendering the user layout for an admin user before the redirect happens.
   if (isUserLoading || !user || user.email === ADMIN_EMAIL) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -104,7 +102,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
   
-  // Render the layout for a regular, authenticated user.
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
       <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">

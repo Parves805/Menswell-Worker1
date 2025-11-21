@@ -117,14 +117,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
     const isLoginPage = pathname === '/admin/login';
     
-    if (!user && !isLoginPage) {
-      router.replace('/admin/login');
-    } else if (user && user.email !== ADMIN_EMAIL) {
-      // If a non-admin is somehow here, send them to the user dashboard.
+    if (!user) {
+        if (!isLoginPage) {
+            router.replace('/admin/login');
+        }
+    } else if (user.email !== ADMIN_EMAIL) {
       router.replace('/dashboard');
-    } else if (user && user.email === ADMIN_EMAIL && isLoginPage) {
-      // If the admin is logged in and on the login page, send to dashboard.
-      router.replace('/admin/dashboard');
+    } else {
+        if (isLoginPage) {
+            router.replace('/admin/dashboard');
+        }
     }
   }, [user, isUserLoading, router, pathname]);
 
@@ -135,10 +137,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [auth, router]);
   
   const isLoginPage = pathname === '/admin/login';
-
-  // While loading auth state, or if the user is not an authorized admin, show a loading screen.
-  // This prevents flashing the admin UI to unauthorized users.
-  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL && !isLoginPage)) {
+  
+  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
@@ -146,8 +146,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   
-  // Special case to render only the login page without the layout.
-  if (isLoginPage) {
+  if (isLoginPage && !user) {
      return (
         <div className="flex min-h-screen items-center justify-center bg-muted">
           {children}
@@ -155,7 +154,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       );
   }
 
-  // Render the full admin layout for the authenticated admin.
   return (
     <div className="admin-panel">
       <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -180,7 +178,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </SheetContent>
             </Sheet>
             <div className="w-full flex-1">
-              {/* Optional: Add breadcrumbs or search here */}
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
