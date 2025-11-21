@@ -7,6 +7,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,17 +34,11 @@ function AdminLoginPageContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    // If a user is already logged in, check if they are the admin.
-    if (!isUserLoading && user) {
-      if (user.email === ADMIN_EMAIL) {
-        // If they are the admin, redirect to the dashboard.
-        router.replace('/admin/dashboard');
-      } else {
-        // If it's a different user, sign them out to allow admin login.
-        signOut(auth);
-      }
+    // If a user is already logged in and is the admin, redirect to the dashboard.
+    if (!isUserLoading && user && user.email === ADMIN_EMAIL) {
+      router.replace('/admin/dashboard');
     }
-  }, [user, isUserLoading, router, auth]);
+  }, [user, isUserLoading, router]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -90,7 +85,7 @@ function AdminLoginPageContent() {
     }
   };
 
-  // If auth state is loading or a user is being redirected, show a loading message.
+  // While loading auth state or if a user is being redirected, show a loading message.
   if (isUserLoading || (user && user.email === ADMIN_EMAIL)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
@@ -154,6 +149,7 @@ function AdminLoginPageContent() {
     </div>
   );
 }
+
 
 export default function AdminLoginPage() {
     return (
