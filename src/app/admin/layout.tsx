@@ -138,7 +138,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   
   const isLoginPage = pathname === '/admin/login';
   
-  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL && !isLoginPage) ) {
+  if (isUserLoading || (!user && !isLoginPage) || (user && user.email !== ADMIN_EMAIL) ) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
