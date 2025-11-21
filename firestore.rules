@@ -118,8 +118,7 @@ service cloud.firestore {
      * @description Rules for the admin-only management collections.
      */
     match /expenses/{expenseId} {
-      allow read: if isSignedIn(); // Allow workers to read expenses, but only admins to write
-      allow write: if isAdmin();
+      allow read, write: if isAdmin();
     }
 
     match /activityLogs/{activityLogId} {
@@ -146,7 +145,7 @@ service cloud.firestore {
      * @description Rules for the global settings document.
      */
     match /settings/global {
-      allow read: if true; // Publicly readable settings
+      allow read: if isSignedIn();
       allow write: if isAdmin();
     }
   }
