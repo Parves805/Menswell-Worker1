@@ -32,13 +32,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import type { NavItem, AppSettings } from '@/lib/types';
+import type { NavItem } from '@/lib/types';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Skeleton } from '@/components/ui/skeleton';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
-import { useUser, useAuth } from '@/firebase';
+import { FirebaseClientProvider, useUser, useAuth } from '@/firebase';
 
 
 const mainNavItems: NavItem[] = [
@@ -105,15 +103,16 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if (isUserLoading) {
-      return; // Wait until user state is resolved
+      return; // Still checking auth state
     }
-    // If not loading and user is not the admin, redirect to login
+    // After loading, if there's no user or the user is not the admin, redirect.
     if (!user || user.email !== 'mafuz@gmail.com') {
       router.replace('/admin/login');
     }
   }, [user, isUserLoading, router]);
 
-  // While loading or if user is not the admin (and redirection is happening), show a loading screen.
+  // Show loading screen while auth state is being determined.
+  // Or if the user is not the correct admin (the redirect will happen in the effect).
   if (isUserLoading || !user || user.email !== 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -121,7 +120,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
+  
+  // If we reach here, user is loaded and is the correct admin.
   return (
       <div className="admin-panel">
         <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
