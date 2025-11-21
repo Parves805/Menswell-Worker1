@@ -10,7 +10,9 @@ import {
   Bell,
   PanelLeft,
   User,
-  Scissors
+  Scissors,
+  Settings,
+  LogOut
 } from 'lucide-react';
 import { TakaIcon } from '@/components/icons';
 import {
@@ -18,12 +20,22 @@ import {
   SheetContent,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { usePathname } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import type { NavItem } from '@/lib/types';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useAuth, useUser } from '@/firebase';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -46,6 +58,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const companyName = "মেনসওয়েল";
   const companyLogo = null; // Placeholder
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  
+  const handleLogout = () => {
+    if (auth) {
+      auth.signOut();
+    }
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
@@ -114,9 +134,44 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
           <div className="ml-auto flex items-center gap-4">
-             <Button asChild variant="outline">
-                <Link href="/admin/dashboard">অ্যাডমিন প্যানেল</Link>
-             </Button>
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="rounded-full"
+                  >
+                    <Avatar className="h-8 w-8">
+                       <AvatarImage src={user?.photoURL ?? `https://picsum.photos/seed/${user?.uid}/32/32`} alt={user?.displayName ?? "User"} />
+                       <AvatarFallback>{user?.displayName?.charAt(0) ?? "U"}</AvatarFallback>
+                    </Avatar>
+                    <span className="sr-only">Toggle user menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>
+                    <p>{isUserLoading ? "লোড হচ্ছে..." : user?.displayName}</p>
+                    <p className="text-xs text-muted-foreground font-normal">
+                      {user?.email}
+                    </p>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile" className="flex items-center gap-2">
+                        <User className="h-4 w-4" /> প্রোফাইল
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings" className="flex items-center gap-2">
+                        <Settings className="h-4 w-4" /> সেটিংস
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive">
+                    <LogOut className="h-4 w-4" /> লগ-আউট
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
           </div>
         </header>
         <main className="flex-1 overflow-x-hidden p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
