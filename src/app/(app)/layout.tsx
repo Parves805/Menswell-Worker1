@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import type { NavItem, AppSettings } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { FirebaseClientProvider, useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, DocumentReference, DocumentData } from 'firebase/firestore';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -59,13 +59,20 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const [settingsDocRef, setSettingsDocRef] = React.useState<DocumentReference<DocumentData> | null>(null);
   
   const firestore = useFirestore();
-  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const { data: settings, isLoading: isLoadingSettings } = useDoc<AppSettings>(settingsDocRef);
-
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
+  
+  // Delay setting the doc ref until the user state is no longer loading
+  React.useEffect(() => {
+    if (firestore && !isUserLoading) {
+        setSettingsDocRef(doc(firestore, 'settings', 'global'));
+    }
+  }, [firestore, isUserLoading]);
+  
+  const { data: settings, isLoading: isLoadingSettings } = useDoc<AppSettings>(settingsDocRef);
   
   const handleLogout = () => {
     if (auth) {
