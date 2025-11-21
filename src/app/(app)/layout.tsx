@@ -12,8 +12,9 @@ import {
   User,
   Scissors,
   Settings,
-  LogOut
+  LogOut,
 } from 'lucide-react';
+import Image from 'next/image';
 import { TakaIcon } from '@/components/icons';
 import {
   Sheet,
@@ -29,13 +30,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
-import type { NavItem } from '@/lib/types';
+import type { NavItem, AppSettings } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth, useUser } from '@/firebase';
+import { FirebaseClientProvider, useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -51,13 +52,17 @@ const bottomNavItems: NavItem[] = [
     { title: 'চ্যাট', href: '/chat', icon: <MessageCircle /> },
     { title: 'নোটিফিকেশন', href: '/notifications', icon: <Bell /> },
     { title: 'অ্যাকাউন্ট', href: '/profile', icon: <User /> },
-]
+];
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
-  const companyName = "মেনসওয়েল";
-  const companyLogo = null; // Placeholder
+  
+  const firestore = useFirestore();
+  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
+  const { data: settings, isLoading: isLoadingSettings } = useDoc<AppSettings>(settingsDocRef);
+
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   
@@ -66,6 +71,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       auth.signOut();
     }
   };
+
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+        router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return (
+        <div className="flex min-h-screen w-full items-center justify-center">
+            <p>লোড হচ্ছে...</p>
+        </div>
+    );
+  }
+
+  const companyName = settings?.companyName || 'মেনসওয়েল';
+  const companyLogo = settings?.logoUrl;
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
@@ -90,7 +112,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                              onClick={() => setIsSheetOpen(false)}
                             className="flex items-center gap-2 text-base font-semibold mb-4 border-b border-primary-foreground/20 pb-4"
                         >
-                            {companyLogo && <div className="h-8 w-8 relative bg-white rounded-full p-1">{companyLogo}</div>}
+                            {companyLogo && <div className="h-8 w-8 relative bg-white rounded-full p-1"><Image src={companyLogo} alt="লোগো" fill /></div>}
                             <span className="">{companyName}</span>
                         </Link>
                     )}
@@ -115,7 +137,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <nav className="hidden md:flex md:items-center md:gap-4 lg:gap-6">
                 {(companyLogo || companyName) && (
                     <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-                        {companyLogo && <div className="h-8 w-8 relative">{companyLogo}</div>}
+                        {companyLogo && <div className="h-8 w-8 relative"><Image src={companyLogo} alt="লোগো" fill /></div>}
                         {companyName && <span className="text-primary">{companyName}</span>}
                     </Link>
                 )}
@@ -178,4 +200,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <BottomNav navItems={bottomNavItems} />
     </div>
   );
+}
+
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <FirebaseClientProvider>
+      <AppLayoutContent>{children}</AppLayoutContent>
+    </FirebaseClientProvider>
+  )
 }
