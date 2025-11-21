@@ -37,7 +37,7 @@ import { cn } from '@/lib/utils';
 import type { NavItem, AppSettings } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { FirebaseClientProvider, useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc, DocumentReference, DocumentData } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -63,17 +63,15 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
-  
-  // Memoize the doc ref. It only needs to be created once.
-  // The useDoc hook will wait until firestore is available.
+
   const settingsDocRef = useMemoFirebase(() => {
-    if (firestore) {
+    // IMPORTANT: Do not fetch until the user's auth state is resolved.
+    if (!isUserLoading && firestore) {
       return doc(firestore, 'settings', 'global');
     }
     return null;
-  }, [firestore]);
+  }, [isUserLoading, firestore]);
   
-  // The useDoc hook is now declarative. It will fetch when settingsDocRef is non-null.
   const { data: settings, isLoading: isLoadingSettings } = useDoc<AppSettings>(settingsDocRef);
   
   const handleLogout = () => {
@@ -88,7 +86,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, router]);
 
-  // Combined loading state to prevent premature rendering
   const isAppLoading = isUserLoading || isLoadingSettings;
 
   if (isUserLoading || !user) {
