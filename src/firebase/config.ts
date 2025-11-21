@@ -1,10 +1,10 @@
 export const firebaseConfig = {
-  apiKey: "AIzaSyDtz4wELBXnu1PMoxuw_UofY_DXq2YjkAE",
-  authDomain: "flex-fashion-worker-aabbc.firebaseapp.com",
-  databaseURL: "https://flex-fashion-worker-aabbc-default-rtdb.firebaseio.com",
-  projectId: "flex-fashion-worker-aabbc",
-  storageBucket: "flex-fashion-worker-aabbc.appspot.com",
-  messagingSenderId: "862997303214",
-  appId: "1:862997303214:web:dad954ee3373ed36a2c23f",
-  measurementId: "G-KX7X465Z8E"
+  apiKey: "AIzaSyA4XgCDjLLSMa1vej3-HE3jNtM4iEkxURU",
+  authDomain: "menswell-worke.firebaseapp.com",
+  databaseURL: "https://menswell-worke-default-rtdb.firebaseio.com",
+  projectId: "menswell-worke",
+  storageBucket: "menswell-worke.appspot.com",
+  messagingSenderId: "436556412760",
+  appId: "1:436556412760:web:2c352c9c50ee3b1031972d",
+  measurementId: "G-3V6ZRM9FPM"
 };
