@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -32,11 +33,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { NavItem, AppSettings } from '@/lib/types';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { FirebaseClientProvider, useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase/client-provider';
+import { doc } from 'firebase/firestore';
 
 
 const mainNavItems: NavItem[] = [
@@ -95,11 +97,30 @@ function AdminNav({ onLinkClick }: { onLinkClick?: () => void }) {
     );
 }
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/admin/login');
+    } else if (!isUserLoading && user && user.email !== 'mafuz@gmail.com') {
+      auth?.signOut();
+      router.replace('/admin/login');
+    }
+  }, [user, isUserLoading, auth, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
+      </div>
+    );
+  }
 
   return (
-    <FirebaseClientProvider>
       <div className="admin-panel">
         <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
           <aside className="hidden border-r bg-muted/40 md:block">
@@ -128,14 +149,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <DropdownMenuTrigger asChild>
                   <Button variant="secondary" size="icon" className="rounded-full">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={"https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
-                      <AvatarFallback>A</AvatarFallback>
+                      <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/admin/40/40"} alt="অ্যাডমিনের ছবি" />
+                      <AvatarFallback>{user.displayName?.charAt(0) ?? 'A'}</AvatarFallback>
                     </Avatar>
                     <span className="sr-only">Toggle user menu</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Admin</DropdownMenuLabel>
+                  <DropdownMenuLabel>{user.displayName ?? 'Admin'}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild><Link href="/admin/profile">প্রোফাইল</Link></DropdownMenuItem>
                   <DropdownMenuItem asChild><Link href="/admin/settings">সেটিংস</Link></DropdownMenuItem>
@@ -150,6 +171,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </div>
       </div>
-    </FirebaseClientProvider>
   );
+}
+
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <FirebaseClientProvider>
+            <AdminLayoutContent>{children}</AdminLayoutContent>
+        </FirebaseClientProvider>
+    )
 }

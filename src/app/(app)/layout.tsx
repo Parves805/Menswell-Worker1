@@ -36,8 +36,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
 import type { NavItem, AppSettings } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { FirebaseClientProvider, useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { FirebaseClientProvider, useAuth, useUser } from '@/firebase';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -60,19 +59,8 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   
-  const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
-
-  const settingsDocRef = useMemoFirebase(() => {
-    // IMPORTANT: Do not fetch until the user's auth state is resolved.
-    if (!isUserLoading && firestore) {
-      return doc(firestore, 'settings', 'global');
-    }
-    return null;
-  }, [isUserLoading, firestore]);
-  
-  const { data: settings, isLoading: isLoadingSettings } = useDoc<AppSettings>(settingsDocRef);
   
   const handleLogout = () => {
     if (auth) {
@@ -86,8 +74,6 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, router]);
 
-  const isAppLoading = isUserLoading || isLoadingSettings;
-
   if (isUserLoading || !user) {
     return (
         <div className="flex min-h-screen w-full items-center justify-center">
@@ -96,8 +82,9 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const companyName = settings?.companyName || 'মেনসওয়েল';
-  const companyLogo = settings?.logoUrl;
+  // Using fallback defaults as settings are fetched in specific pages now.
+  const companyName = 'মেনসওয়েল';
+  const companyLogo = undefined;
 
   return (
     <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
@@ -205,7 +192,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
               </DropdownMenu>
           </div>
         </header>
-        <main className="flex-1 overflow-x-hidden p-4 sm:p-6 pb-20 md:pb-6">{isAppLoading ? <p>সেটিংস লোড হচ্ছে...</p> : children}</main>
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
         <BottomNav navItems={bottomNavItems} />
     </div>
   );
