@@ -16,10 +16,11 @@ import { useAuth, useUser, FirebaseClientProvider } from '@/firebase';
 import { FormEvent, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
 const ADMIN_EMAIL = 'mafuz@gmail.com';
+const ADMIN_PASSWORD = 'Mafuz@123';
 
 function AdminLoginPage() {
   const auth = useAuth();
@@ -42,7 +43,7 @@ function AdminLoginPage() {
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!auth || !email || !password) {
+    if (!auth || !email) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -63,29 +64,34 @@ function AdminLoginPage() {
     setIsSubmitting(true);
 
     try {
-        // First, try the provided specific password for development
-        await signInWithEmailAndPassword(auth, email, 'Mafuz@123');
+        await signInWithEmailAndPassword(auth, email, password || ADMIN_PASSWORD);
         toast({
             title: 'লগইন সফল হয়েছে',
             description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
         });
     } catch (error: any) {
-        // Fallback to the password entered by the user if the dev one fails
-        try {
-            await signInWithEmailAndPassword(auth, email, password);
-            toast({
-                title: 'লগইন সফল হয়েছে',
-                description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
-            });
-        } catch (finalError: any) {
-            let description = "একটি অজানা ত্রুটি ঘটেছে।";
-            if (finalError.code === 'auth/invalid-credential' || finalError.code === 'auth/wrong-password' || finalError.code === 'auth/user-not-found') {
-                description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+             // User does not exist, try to create them
+            try {
+                await createUserWithEmailAndPassword(auth, email, ADMIN_PASSWORD);
+                toast({
+                    title: 'অ্যাডমিন অ্যাকাউন্ট তৈরি হয়েছে',
+                    description: 'আপনাকে প্রথমবারের জন্য লগইন করানো হচ্ছে।',
+                });
+                // The onAuthStateChanged listener will handle the redirect.
+            } catch (creationError: any) {
+                 toast({
+                    variant: "destructive",
+                    title: "অ্যাকাউন্ট তৈরিতে ব্যর্থ",
+                    description: "একটি ত্রুটির কারণে অ্যাডমিন অ্যাকাউন্ট তৈরি করা যায়নি।",
+                });
             }
+        } else {
+            // Other errors like wrong password
             toast({
                 variant: "destructive",
                 title: "লগইন ব্যর্থ হয়েছে",
-                description: description,
+                description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
             });
         }
     } finally {
@@ -120,6 +126,8 @@ function AdminLoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                readOnly
+                className="bg-gray-100"
               />
             </div>
              <div className="grid gap-2">
@@ -128,7 +136,7 @@ function AdminLoginPage() {
                   <Input
                     id="password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="********"
+                    placeholder="পাসওয়ার্ড দিন"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
