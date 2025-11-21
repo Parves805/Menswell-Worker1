@@ -55,19 +55,18 @@ export default function AdminLoginPage() {
     
     signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
-            // The AdminLayout's useEffect will handle the redirection.
-            // This component only needs to handle the login logic.
-            if (userCredential.user.email !== ADMIN_EMAIL) {
+            if (userCredential.user.email === ADMIN_EMAIL) {
+                 toast({
+                    title: 'লগ-ইন সফল হয়েছে',
+                    description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
+                });
+                router.replace('/admin/dashboard');
+            } else {
                 auth.signOut(); // Sign out the non-admin user immediately.
                 toast({
                     variant: "destructive",
                     title: "প্রবেশাধিকার নেই",
                     description: "এই অ্যাকাউন্টটি অ্যাডমিন নয়।",
-                });
-            } else {
-                 toast({
-                    title: 'লগ-ইন সফল হয়েছে',
-                    description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
                 });
             }
         })

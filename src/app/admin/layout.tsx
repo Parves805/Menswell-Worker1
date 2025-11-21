@@ -104,15 +104,17 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   React.useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.replace('/admin/login');
-    } else if (!isUserLoading && user && user.email !== 'mafuz@gmail.com') {
-      auth?.signOut();
+    if (isUserLoading) {
+      return; // Wait until user state is resolved
+    }
+    // If not loading and user is not the admin, redirect to login
+    if (!user || user.email !== 'mafuz@gmail.com') {
       router.replace('/admin/login');
     }
-  }, [user, isUserLoading, auth, router]);
+  }, [user, isUserLoading, router]);
 
-  if (isUserLoading || !user) {
+  // While loading or if user is not the admin (and redirection is happening), show a loading screen.
+  if (isUserLoading || !user || user.email !== 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
