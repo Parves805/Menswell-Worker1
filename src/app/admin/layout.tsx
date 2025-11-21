@@ -101,18 +101,24 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
 
+  // This effect handles the auth logic for the admin panel.
   React.useEffect(() => {
+    // If auth state is still loading, do nothing and wait.
     if (isUserLoading) {
-      return; // Still checking auth state
+      return;
     }
-    // After loading, if there's no user or the user is not the admin, redirect.
+    
+    // Once loading is complete, check the user's status.
+    // If there is no user, or the logged-in user is not the admin,
+    // redirect them to the admin login page.
     if (!user || user.email !== 'mafuz@gmail.com') {
       router.replace('/admin/login');
     }
   }, [user, isUserLoading, router]);
-
-  // Show loading screen while auth state is being determined.
-  // Or if the user is not the correct admin (the redirect will happen in the effect).
+  
+  // While the auth state is loading, or if the user is not the admin
+  // (and the redirection is in progress), show a loading indicator.
+  // This prevents the admin dashboard from flashing on the screen for non-admin users.
   if (isUserLoading || !user || user.email !== 'mafuz@gmail.com') {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -121,7 +127,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
   
-  // If we reach here, user is loaded and is the correct admin.
+  // If we reach this point, the user is authenticated and is the correct admin.
+  // We can now render the admin panel layout.
   return (
       <div className="admin-panel">
         <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">

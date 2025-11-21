@@ -33,12 +33,14 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // This effect handles redirection for already logged-in users.
   useEffect(() => {
      if (!isUserLoading && user && user.email === ADMIN_EMAIL) {
+        // If the user is loaded, is the admin, and is on the login page,
+        // redirect them to the dashboard.
         router.replace('/admin/dashboard');
      }
   }, [user, isUserLoading, router]);
-
 
   const handleLogin = (e: FormEvent) => {
     e.preventDefault();
@@ -55,25 +57,19 @@ export default function AdminLoginPage() {
     
     signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
-            if (userCredential.user.email === ADMIN_EMAIL) {
-                 toast({
-                    title: 'লগ-ইন সফল হয়েছে',
-                    description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
-                });
-                router.replace('/admin/dashboard');
-            } else {
-                auth.signOut(); // Sign out the non-admin user immediately.
-                toast({
-                    variant: "destructive",
-                    title: "প্রবেশাধিকার নেই",
-                    description: "এই অ্যাকাউন্টটি অ্যাডমিন নয়।",
-                });
-            }
+            // The useEffect hook will handle the redirection upon successful login
+            // and auth state change.
+             toast({
+                title: 'লগ-ইন সফল হয়েছে',
+                description: 'সফল হলে আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হবে।',
+            });
         })
         .catch(error => {
              let description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
              if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
                 description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।";
+            } else if (error.code === 'auth/too-many-requests') {
+                description = "অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।";
             }
              toast({
                 variant: "destructive",
@@ -86,6 +82,9 @@ export default function AdminLoginPage() {
         });
   };
   
+  // While checking auth state, or if the user is already the admin
+  // (and the redirect is in progress), show a loading message.
+  // This prevents the login form from flashing on the screen.
   if (isUserLoading || (user && user.email === ADMIN_EMAIL)) {
      return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
@@ -94,6 +93,7 @@ export default function AdminLoginPage() {
     );
   }
 
+  // If not loading and not an admin, show the login form.
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-muted p-4">
       <Card className="w-full max-w-md shadow-2xl">
@@ -109,7 +109,7 @@ export default function AdminLoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder={ADMIN_EMAIL}
+                placeholder="আপনার অ্যাডমিন ইমেইল"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
