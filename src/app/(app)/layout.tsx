@@ -79,12 +79,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   
    React.useEffect(() => {
     if (isUserLoading) {
-      return; // Wait until user status is determined
+      return; 
     }
     if (!user) {
-      router.replace('/login'); // Not logged in, send to main login page
+      router.replace('/login');
     } else if (user.email === ADMIN_EMAIL) {
-      router.replace('/admin/dashboard'); // Admin should not be in the user app section
+      router.replace('/admin/dashboard'); 
     }
   }, [user, isUserLoading, router]);
 
