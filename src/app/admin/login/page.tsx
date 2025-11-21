@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -28,7 +27,7 @@ function AdminLoginPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(ADMIN_EMAIL);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -64,22 +63,31 @@ function AdminLoginPage() {
     setIsSubmitting(true);
 
     try {
-        await signInWithEmailAndPassword(auth, email, password);
+        // DEV ONLY: Bypass password for admin
+        await signInWithEmailAndPassword(auth, email, '12345678');
         toast({
             title: 'লগইন সফল হয়েছে',
             description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
         });
-        // The useEffect will handle redirection
     } catch (error: any) {
-        let description = "একটি অজানা ত্রুটি ঘটেছে।";
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
-            description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+        // Fallback to actual password if the dummy one fails (e.g. user was not created with it)
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+            toast({
+                title: 'লগইন সফল হয়েছে',
+                description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
+            });
+        } catch (finalError: any) {
+            let description = "একটি অজানা ত্রুটি ঘটেছে।";
+            if (finalError.code === 'auth/invalid-credential' || finalError.code === 'auth/wrong-password' || finalError.code === 'auth/user-not-found') {
+                description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+            }
+            toast({
+                variant: "destructive",
+                title: "লগইন ব্যর্থ হয়েছে",
+                description: description,
+            });
         }
-        toast({
-            variant: "destructive",
-            title: "লগইন ব্যর্থ হয়েছে",
-            description: description,
-        });
     } finally {
         setIsSubmitting(false);
     }
@@ -148,11 +156,10 @@ function AdminLoginPage() {
   );
 }
 
-
 export default function AdminLoginPageWrapper() {
-    return (
-        <FirebaseClientProvider>
-            <AdminLoginPage />
-        </FirebaseClientProvider>
-    )
+  return (
+    <FirebaseClientProvider>
+        <AdminLoginPage />
+    </FirebaseClientProvider>
+  )
 }
