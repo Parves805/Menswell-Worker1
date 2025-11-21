@@ -59,19 +59,21 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
-  const [settingsDocRef, setSettingsDocRef] = React.useState<DocumentReference<DocumentData> | null>(null);
   
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   
-  // Delay setting the doc ref until the user state is no longer loading
-  React.useEffect(() => {
-    if (firestore && !isUserLoading) {
-        setSettingsDocRef(doc(firestore, 'settings', 'global'));
+  // Memoize the doc ref. It only needs to be created once.
+  // The useDoc hook will wait until firestore is available.
+  const settingsDocRef = useMemoFirebase(() => {
+    if (firestore) {
+      return doc(firestore, 'settings', 'global');
     }
-  }, [firestore, isUserLoading]);
+    return null;
+  }, [firestore]);
   
+  // The useDoc hook is now declarative. It will fetch when settingsDocRef is non-null.
   const { data: settings, isLoading: isLoadingSettings } = useDoc<AppSettings>(settingsDocRef);
   
   const handleLogout = () => {
@@ -85,6 +87,9 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         router.replace('/login');
     }
   }, [user, isUserLoading, router]);
+
+  // Combined loading state to prevent premature rendering
+  const isAppLoading = isUserLoading || isLoadingSettings;
 
   if (isUserLoading || !user) {
     return (
@@ -203,7 +208,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
               </DropdownMenu>
           </div>
         </header>
-        <main className="flex-1 overflow-x-hidden p-4 sm:p-6 pb-20 md:pb-6">{children}</main>
+        <main className="flex-1 overflow-x-hidden p-4 sm:p-6 pb-20 md:pb-6">{isAppLoading ? <p>সেটিংস লোড হচ্ছে...</p> : children}</main>
         <BottomNav navItems={bottomNavItems} />
     </div>
   );
