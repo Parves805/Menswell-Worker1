@@ -34,8 +34,10 @@ function AdminLoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && user && user.email === ADMIN_EMAIL) {
-      router.replace('/admin/dashboard');
+    if (!isUserLoading && user) {
+      if (user.email === ADMIN_EMAIL) {
+        router.replace('/admin/dashboard');
+      }
     }
   }, [user, isUserLoading, router]);
 
@@ -67,6 +69,7 @@ function AdminLoginPage() {
             title: 'লগইন সফল হয়েছে',
             description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
         });
+        // The useEffect will handle redirection
     } catch (error: any) {
         let description = "একটি অজানা ত্রুটি ঘটেছে।";
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
@@ -84,7 +87,7 @@ function AdminLoginPage() {
 
   if (isUserLoading || (user && user.email === ADMIN_EMAIL)) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-muted">
         <p>অ্যাডমিন প্যানেল লোড হচ্ছে...</p>
       </div>
     );

@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { FirebaseClientProvider, useUser } from '@/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminPanelLayout from '@/components/admin/AdminPanelLayout';
@@ -12,6 +12,7 @@ const ADMIN_EMAIL = 'mafuz@gmail.com';
 function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const pathname = usePathname();
 
   React.useEffect(() => {
     if (isUserLoading) {
@@ -25,7 +26,7 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     }
 
     if (user.email !== ADMIN_EMAIL) {
-      // If a non-admin user is logged in, also redirect to the admin login page.
+      // If a non-admin user is logged in, also redirect.
       router.replace('/admin/login');
     }
   }, [user, isUserLoading, router]);
@@ -33,11 +34,8 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   // While loading or if the user is not the admin yet, show a loading screen.
   if (isUserLoading || !user || user.email !== ADMIN_EMAIL) {
     return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <div className="space-y-4 w-full max-w-md">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-48 w-full" />
-        </div>
+      <div className="flex h-screen w-full items-center justify-center bg-muted">
+        <p>লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -52,6 +50,14 @@ export default function RootAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+
+  // If we are on the login page, we don't want to run the auth guard.
+  // The login page has its own logic to handle authenticated users.
+  if (pathname === '/admin/login') {
+    return <>{children}</>;
+  }
+  
   return (
     <FirebaseClientProvider>
         <AdminAuthGuard>{children}</AdminAuthGuard>
