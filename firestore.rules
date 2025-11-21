@@ -145,7 +145,7 @@ service cloud.firestore {
      * @description Rules for the global settings document.
      */
     match /settings/global {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
   }
