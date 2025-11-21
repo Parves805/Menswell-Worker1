@@ -1,9 +1,10 @@
 export const firebaseConfig = {
-  "projectId": "studio-3768348144-8e476",
-  "appId": "1:89861169631:web:02afc408e5928a5b3ce46a",
-  "storageBucket": "studio-3768348144-8e476.appspot.com",
-  "apiKey": "AIzaSyDcsBbfvPj6dNZTFSAnUYx4u_fd5h-nZoE",
-  "authDomain": "studio-3768348144-8e476.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "89861169631"
+  apiKey: "AIzaSyDtz4wELBXnu1PMoxuw_UofY_DXq2YjkAE",
+  authDomain: "flex-fashion-worker-aabbc.firebaseapp.com",
+  databaseURL: "https://flex-fashion-worker-aabbc-default-rtdb.firebaseio.com",
+  projectId: "flex-fashion-worker-aabbc",
+  storageBucket: "flex-fashion-worker-aabbc.appspot.com",
+  messagingSenderId: "862997303214",
+  appId: "1:862997303214:web:dad954ee3373ed36a2c23f",
+  measurementId: "G-KX7X465Z8E"
 };
