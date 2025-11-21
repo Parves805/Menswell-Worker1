@@ -37,8 +37,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FirebaseClientProvider, useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase/client-provider';
-import { doc } from 'firebase/firestore';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { useUser, useAuth } from '@/firebase';
 
 
 const mainNavItems: NavItem[] = [
