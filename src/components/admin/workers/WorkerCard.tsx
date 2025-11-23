@@ -32,47 +32,63 @@ export function WorkerCard({
     isLoadingAdvances: boolean;
     settings: AppSettings | null;
 }) {
-    const idCardRef = useRef<HTMLDivElement>(null);
+    const idCardFrontRef = useRef<HTMLDivElement>(null);
+    const idCardBackRef = useRef<HTMLDivElement>(null);
+
 
     const handlePrintIdCard = async () => {
-        const element = idCardRef.current;
-        if (!element) return;
+        const frontElement = idCardFrontRef.current;
+        const backElement = idCardBackRef.current;
+        if (!frontElement || !backElement) return;
 
-        // Temporarily make the element visible for rendering
-        element.style.position = 'absolute';
-        element.style.left = '-9999px';
-        element.style.opacity = '1';
-        element.style.zIndex = '-100';
+        const elements = [
+            { el: frontElement, name: 'Front' },
+            { el: backElement, name: 'Back' }
+        ];
 
-
-        const canvas = await html2canvas(element, {
-            scale: 3, // Increase scale for better quality
-            useCORS: true,
-        });
-
-        // Hide the element again
-        element.style.position = 'fixed';
-        element.style.left = '-9999px';
-        element.style.opacity = '0';
-        
-
-        const imgData = canvas.toDataURL('image/png');
-        
-        // Standard ID card size (CR80) is 85.6mm x 54mm
+        // Standard ID card size (CR80) is 54mm x 85.6mm
         const pdf = new jsPDF({
-            orientation: 'landscape',
+            orientation: 'portrait',
             unit: 'mm',
-            format: [85.6, 54]
+            format: [54, 85.6]
         });
 
-        pdf.addImage(imgData, 'PNG', 0, 0, 85.6, 54);
+        for (let i = 0; i < elements.length; i++) {
+            const { el } = elements[i];
+
+            // Temporarily make the element visible for rendering
+            el.style.position = 'absolute';
+            el.style.left = '-9999px';
+            el.style.opacity = '1';
+            el.style.zIndex = '-100';
+
+            const canvas = await html2canvas(el, {
+                scale: 3, // Increase scale for better quality
+                useCORS: true,
+                backgroundColor: null, // Use transparent background
+            });
+
+             // Hide the element again
+            el.style.position = 'fixed';
+            el.style.left = '-9999px';
+            el.style.opacity = '0';
+            
+            const imgData = canvas.toDataURL('image/png');
+            
+            if (i > 0) {
+                pdf.addPage();
+            }
+            pdf.addImage(imgData, 'PNG', 0, 0, 54, 85.6);
+        }
+
         pdf.save(`${worker.name}_ID_Card.pdf`);
     };
 
     return (
         <>
-            <div style={{ position: 'fixed', left: '-9999px', opacity: 0 }}>
-                <WorkerIDCard ref={idCardRef} worker={worker} settings={settings} />
+            <div style={{ position: 'fixed', left: '-9999px', opacity: 0, zIndex: -100 }}>
+                <WorkerIDCard ref={idCardFrontRef} worker={worker} settings={settings} side="front" />
+                <WorkerIDCard ref={idCardBackRef} worker={worker} settings={settings} side="back" />
             </div>
             <Card key={worker.id} className="flex flex-col">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-muted/50 rounded-t-lg">
