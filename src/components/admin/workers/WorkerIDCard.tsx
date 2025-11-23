@@ -4,6 +4,7 @@
 import React from 'react';
 import type { Worker, AppSettings } from '@/lib/types';
 import Image from 'next/image';
+import { Phone, MapPin, Droplets, User } from 'lucide-react';
 
 interface WorkerIDCardProps {
   worker: Worker;
@@ -13,9 +14,11 @@ interface WorkerIDCardProps {
 
 const IDCardFront = React.forwardRef<HTMLDivElement, { worker: Worker; settings: AppSettings | null }>(
     ({ worker, settings }, ref) => {
-    const companyLogo = settings?.adminLogoUrl || settings?.logoUrl || 'https://picsum.photos/seed/logo/32/32';
-    const companyName = settings?.companyName || 'ড্রিম স্টুডিও';
-    const companySlogan = 'আপনার স্লোগান এখানে লিখুন';
+    const companyLogo = settings?.adminLogoUrl || settings?.logoUrl || 'https://picsum.photos/seed/logo/40/40';
+    const companyName = settings?.companyName || 'মেনসওয়েল';
+    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=60x60&data=${encodeURIComponent(
+      `WorkerID:${worker.id}`
+    )}&qzone=1&margin=1`;
 
     return (
         <div 
@@ -23,19 +26,20 @@ const IDCardFront = React.forwardRef<HTMLDivElement, { worker: Worker; settings:
             className="w-[204px] h-[323px] bg-white font-sans flex flex-col text-black shadow-lg overflow-hidden" 
             style={{ fontFamily: "'Noto Sans Bengali', sans-serif" }}
         >
-            <div className="relative h-[100px] w-full bg-primary">
-                <div className="absolute bottom-0 left-0 w-full h-[50px] bg-white" style={{ borderTopLeftRadius: '50% 50px', borderTopRightRadius: '50% 50px' }}></div>
-                <div className='absolute top-0 left-0 w-full p-4 text-center'>
-                    <div className="flex justify-center items-center gap-2 mb-1">
-                        {companyLogo && <div className="bg-white/80 rounded-full p-0.5"><Image src={companyLogo} alt="লোগো" width={20} height={20} className="object-contain" unoptimized /></div>}
-                        <h1 className="text-sm font-bold text-white">{companyName}</h1>
-                    </div>
-                    <p className='text-white/80 text-[8px]'>{companySlogan}</p>
+            {/* Header */}
+            <div className="relative h-[70px] w-full bg-slate-800 text-white flex items-center justify-center p-2">
+                 <div className="flex items-center gap-2">
+                    {companyLogo && <div className="bg-white rounded-md p-0.5"><Image src={companyLogo} alt="লোগো" width={28} height={28} className="object-contain" unoptimized /></div>}
+                    <h1 className="text-base font-bold tracking-wider">{companyName}</h1>
+                </div>
+                <div className="absolute -bottom-4 right-0 bg-primary text-white text-[10px] font-bold px-4 py-1 rounded-l-full shadow-md">
+                    পরিচয় পত্র
                 </div>
             </div>
 
-            <div className="relative flex-grow flex flex-col items-center -mt-[65px] z-10 px-2">
-                 <div className="relative w-24 h-24 rounded-full border-4 border-white shadow-lg overflow-hidden">
+            {/* Profile Picture */}
+            <div className="relative flex justify-center -mt-10 z-10">
+                 <div className="relative w-[88px] h-[88px] rounded-full border-4 border-white shadow-lg overflow-hidden bg-gray-200">
                     <Image
                         src={worker.photoUrl || 'https://picsum.photos/seed/placeholder/100/120'}
                         alt={worker.name}
@@ -44,20 +48,45 @@ const IDCardFront = React.forwardRef<HTMLDivElement, { worker: Worker; settings:
                         unoptimized
                     />
                  </div>
-                 <div className="text-center mt-3">
-                    <p className="font-bold text-lg leading-tight text-gray-800">{worker.name}</p>
-                    <p className="font-semibold text-xs text-primary">{worker.designation}</p>
-                </div>
-                <div className='text-left w-full mt-4 space-y-1.5 text-[10px] pl-2'>
-                    <p><span className='font-bold text-primary'>আইডি নং :</span> <span className='font-medium text-gray-600'>{worker.id.slice(0,10)}</span></p>
-                    <p><span className='font-bold text-primary'>জন্ম তারিখ :</span> <span className='font-medium text-gray-600'>DD/MM/YYYY</span></p>
-                    <p><span className='font-bold text-primary'>ফোন :</span> <span className='font-medium text-gray-600'>{worker.contact}</span></p>
-                    <p><span className='font-bold text-primary'>ইমেইল :</span> <span className='font-medium text-gray-600'>{worker.id.slice(0,5).toLowerCase()}@example.com</span></p>
-                </div>
+            </div>
+
+            {/* Worker Info */}
+            <div className="text-center mt-2">
+                <p className="font-bold text-lg leading-tight text-gray-800">{worker.name}</p>
+                <p className="font-medium text-xs text-primary">{worker.designation}</p>
             </div>
             
-            <div className='relative h-[60px] w-full bg-primary mt-auto'>
-                <div className='absolute -top-[29px] left-0 w-full h-[30px] bg-white' style={{ borderBottomLeftRadius: '50% 30px', borderBottomRightRadius: '50% 30px' }}></div>
+            {/* Details */}
+            <div className='flex-grow w-full mt-4 px-3 text-[10px] space-y-3'>
+                <div className='flex items-center gap-2'>
+                    <div className="w-8 text-center">
+                        <User className="h-3.5 w-3.5 text-primary inline-block"/>
+                    </div>
+                    <div>
+                        <p className='font-bold text-slate-500 -mb-0.5'>কর্মী আইডি</p>
+                        <p className='font-semibold text-slate-700'>{worker.id.slice(0,10).toUpperCase()}</p>
+                    </div>
+                </div>
+                 <div className='flex items-center gap-2'>
+                    <div className="w-8 text-center">
+                        <Droplets className="h-3.5 w-3.5 text-primary inline-block"/>
+                    </div>
+                    <div>
+                        <p className='font-bold text-slate-500 -mb-0.5'>রক্তের গ্রুপ</p>
+                        <p className='font-semibold text-slate-700'>O+ (Positive)</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Footer with QR */}
+            <div className='w-full mt-auto p-3 flex items-end justify-between'>
+                <div className='text-[8px] text-slate-500'>
+                    <p className='font-bold'>যোগদানের তারিখ:</p>
+                    <p>{new Date(worker.joinDate).toLocaleDateString('bn-BD')}</p>
+                </div>
+                 <div className="bg-white p-1 rounded-md shadow-inner">
+                    <Image src={qrCodeUrl} alt="QR কোড" width={40} height={40} unoptimized />
+                </div>
             </div>
         </div>
     );
@@ -66,55 +95,51 @@ IDCardFront.displayName = 'IDCardFront';
 
 const IDCardBack = React.forwardRef<HTMLDivElement, { worker: Worker; settings: AppSettings | null }>(
     ({ worker, settings }, ref) => {
-    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=${encodeURIComponent(
-      `WorkerID:${worker.id}\nName:${worker.name}`
-    )}&qzone=1&margin=0`;
-    const companyLogo = settings?.adminLogoUrl || settings?.logoUrl || 'https://picsum.photos/seed/logo/32/32';
-    const companyName = settings?.companyName || 'ড্রিম স্টুডিও';
-    const companySlogan = 'আপনার স্লোগান এখানে লিখুন';
-
+    const companyAddress = settings?.companyAddress || '১২৩, প্রধান সড়ক, ঢাকা-১২১৬';
+    const emergencyContact = '+৮৮০-XXX-XXXXXX';
+    
     return (
         <div 
             ref={ref} 
             className="w-[204px] h-[323px] bg-white font-sans flex flex-col text-black shadow-lg overflow-hidden" 
             style={{ fontFamily: "'Noto Sans Bengali', sans-serif" }}
         >
-            <div className="relative h-[50px] w-full bg-primary">
-                 <div className="absolute bottom-0 left-0 w-full h-[25px] bg-white" style={{ borderTopLeftRadius: '50% 25px', borderTopRightRadius: '50% 25px' }}></div>
-            </div>
-            
-            <div className="px-4 text-[9px] text-gray-600 space-y-2 mt-2">
-                <p>১. এই কার্ডটি কোম্পানির সম্পত্তি এবং কর্তৃপক্ষ কর্তৃক প্রদত্ত।</p>
-                <p>২. কার্ডটি হস্তান্তরযোগ্য নয় এবং হারিয়ে গেলে অবিলম্বে কর্তৃপক্ষকে জানাতে হবে।</p>
-                <p>৩. কার্ডটি কর্মস্থলে সর্বদা প্রদর্শন করতে হবে।</p>
-            </div>
+             <div className="w-full h-2 bg-primary"></div>
+             <div className="p-3 text-[10px] space-y-3 flex-grow">
+                <div>
+                    <h3 className="font-bold text-primary mb-1">শর্তাবলী:</h3>
+                    <ul className="list-disc list-inside space-y-1 text-slate-600 text-[9px]">
+                        <li>এই কার্ডটি কোম্পানির সম্পত্তি।</li>
+                        <li>কার্ডটি হস্তান্তরযোগ্য নয়।</li>
+                        <li>হারিয়ে গেলে কর্তৃপক্ষকে জানান।</li>
+                        <li>কর্মস্থলে সর্বদা প্রদর্শন করুন।</li>
+                    </ul>
+                </div>
+                
+                <div>
+                     <h3 className="font-bold text-primary mb-1">জরুরী প্রয়োজনে যোগাযোগ:</h3>
+                     <div className="flex items-center gap-2 text-slate-600">
+                        <Phone className="h-3 w-3"/>
+                        <span>{emergencyContact}</span>
+                     </div>
+                </div>
 
-            <div className="px-4 mt-6 text-[10px] space-y-1.5">
-                <p><span className='font-bold text-gray-700'>যোগদানের তারিখ :</span> <span className='font-medium text-gray-500'>{new Date(worker.joinDate).toLocaleDateString('bn-BD')}</span></p>
-                <p><span className='font-bold text-gray-700'>মেয়াদ উত্তীর্ণ :</span> <span className='font-medium text-gray-500'>DD/MM/YYYY</span></p>
-                <p><span className='font-bold text-gray-700'>কর্মী আইডি :</span> <span className='font-medium text-gray-500'>{worker.id.slice(0,6).toUpperCase()}</span></p>
-            </div>
-            
-            <div className="px-4 mt-8 text-right">
-                <p className="font-serif italic text-lg">{worker.name.split(' ')[0]}</p>
-                <p className="text-xs text-gray-500 border-t border-gray-400 inline-block">স্বাক্ষর</p>
-            </div>
+                <div>
+                     <h3 className="font-bold text-primary mb-1">ঠিকানা:</h3>
+                     <div className="flex items-start gap-2 text-slate-600">
+                        <MapPin className="h-3 w-3 mt-0.5"/>
+                        <span>{companyAddress}</span>
+                     </div>
+                </div>
+             </div>
 
-            <div className='relative h-[65px] w-full bg-primary mt-auto'>
-                <div className='absolute -top-[29px] left-0 w-full h-[30px] bg-white' style={{ borderBottomLeftRadius: '50% 30px', borderBottomRightRadius: '50% 30px' }}></div>
-                 <div className='absolute top-0 left-0 w-full p-3'>
-                    <div className='flex items-center justify-between'>
-                        <div className='text-left'>
-                             <div className="flex items-center gap-1.5">
-                                {companyLogo && <div className="bg-white/80 rounded-full p-0.5"><Image src={companyLogo} alt="লোগো" width={16} height={16} className="object-contain" unoptimized /></div>}
-                                <h1 className="text-[11px] font-bold text-white">{companyName}</h1>
-                            </div>
-                            <p className='text-white/80 text-[7px] pl-0.5'>{companySlogan}</p>
-                        </div>
-                        <Image src={qrCodeUrl} alt="QR কোড" width={40} height={40} unoptimized className="bg-white p-0.5 rounded-sm" />
-                    </div>
+             <div className="px-3 pb-8 text-center">
+                <div className="w-3/5 mx-auto border-t-2 border-slate-400 pt-1">
+                    <p className="text-[9px] text-slate-500">কর্তৃপক্ষের স্বাক্ষর</p>
                 </div>
             </div>
+
+            <div className="w-full h-2 bg-slate-800 mt-auto"></div>
         </div>
     );
 });
