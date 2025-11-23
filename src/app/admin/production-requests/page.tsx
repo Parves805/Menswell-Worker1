@@ -21,14 +21,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Check, X } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  useCollection,
-  useFirestore,
-  useMemoFirebase,
-  updateDocumentNonBlocking,
-  addDocumentNonBlocking,
-} from '@/firebase';
-import { collection, query, doc, orderBy, getDoc } from 'firebase/firestore';
 import type { ProductionEntryRequest, Category } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -41,6 +33,14 @@ const formatCurrency = (amount: number) => {
         maximumFractionDigits: 0,
     }).format(amount);
 };
+
+// Mock data
+const mockRequests: ProductionEntryRequest[] = [
+    { id: 'pr1', workerId: 'w1', workerName: 'কর্মী ১', categoryId: 'c1', categoryName: 'টি-শার্ট', date: '2024-07-22T00:00:00Z', pieceCount: 100, rate: 10, total: 1000, status: 'pending', requestedAt: '2024-07-22T10:00:00Z' },
+    { id: 'pr2', workerId: 'w2', workerName: 'কর্মী ২', categoryId: 'c2', categoryName: 'পোলো শার্ট', date: '2024-07-22T00:00:00Z', pieceCount: 80, rate: 12, total: 960, status: 'pending', requestedAt: '2024-07-22T11:00:00Z' },
+    { id: 'pr3', workerId: 'w3', workerName: 'কর্মী ৩', categoryId: 'c1', categoryName: 'টি-শার্ট', date: '2024-07-21T00:00:00Z', pieceCount: 120, rate: 10, total: 1200, status: 'approved', requestedAt: '2024-07-21T09:00:00Z', processedAt: '2024-07-21T12:00:00Z' },
+    { id: 'pr4', workerId: 'w4', workerName: 'কর্মী ৪', categoryId: 'c3', categoryName: 'শার্ট', date: '2024-07-20T00:00:00Z', pieceCount: 50, rate: 25, total: 1250, status: 'rejected', requestedAt: '2024-07-20T14:00:00Z', processedAt: '2024-07-20T16:00:00Z' },
+];
 
 function RequestsTable({
   requests,
@@ -175,160 +175,48 @@ function RequestsTable({
 }
 
 export default function ProductionRequestsPage() {
-  const firestore = useFirestore();
   const { toast } = useToast();
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [activeTab, setActiveTab] =
     useState<'pending' | 'approved' | 'rejected'>('pending');
 
-  const requestsQuery = useMemoFirebase(
-    () =>
-      firestore
-        ? query(
-            collection(firestore, 'productionEntryRequests'),
-            orderBy('requestedAt', 'desc')
-          )
-        : null,
-    [firestore]
-  );
-
-  const { data: allRequests, isLoading } =
-    useCollection<ProductionEntryRequest>(requestsQuery);
+  const [allRequests, setAllRequests] = useState<ProductionEntryRequest[]>(mockRequests);
+  const isLoading = false;
 
   const filteredRequests = useMemo(() => {
     if (!allRequests) return null;
     return allRequests.filter(req => req.status === activeTab);
   }, [allRequests, activeTab]);
 
-  const sendNotification = (workerId: string, title: string, message: string) => {
-    if (!firestore) return;
-    const notificationsCol = collection(firestore, 'workers', workerId, 'notifications');
-    addDocumentNonBlocking(notificationsCol, {
-      workerId,
-      title,
-      message,
-      isRead: false,
-      createdAt: new Date().toISOString(),
-    });
-  };
-
   const handleApprove = async (request: ProductionEntryRequest) => {
-    if (!firestore) return;
     setProcessingId(request.id);
-
-    try {
-      // Step 1: Fetch category data to get the image URL
-      const categoryDocRef = doc(firestore, 'categories', request.categoryId);
-      const categoryDoc = await getDoc(categoryDocRef);
-      const categoryData = categoryDoc.data() as Category;
-
-      // Step 2: Validate the image URL and prepare the entry data
-      let imageUrl = 'https://picsum.photos/seed/placeholder/400/300'; // Default placeholder
-      if (categoryData?.imageUrl) {
-        try {
-          // A simple check to see if the URL is a valid image by trying to fetch its headers
-          const response = await fetch(categoryData.imageUrl, { method: 'HEAD' });
-          if (response.ok && response.headers.get('Content-Type')?.startsWith('image/')) {
-            imageUrl = categoryData.imageUrl;
-          }
-        } catch (e) {
-          // If fetch fails (CORS, network error, etc.), use the placeholder
-          console.warn(`Could not validate image URL ${categoryData.imageUrl}. Using placeholder.`);
-        }
-      }
-      
-      const approvedEntry = {
-        date: request.date,
-        workerId: request.workerId,
-        workerName: request.workerName,
-        categoryId: request.categoryId,
-        categoryName: request.categoryName,
-        pieceCount: request.pieceCount,
-        rate: request.rate,
-        total: request.total,
-        categoryImageUrl: imageUrl,
-      };
-      
-      // Step 3: Add the approved entry to the worker's subcollection
-      const workerEntriesRef = collection(
-        firestore,
-        'workers',
-        request.workerId,
-        'productionEntries'
-      );
-      await addDocumentNonBlocking(workerEntriesRef, approvedEntry);
-
-      // Step 4: Update the original request's status
-      const requestDocRef = doc(
-        firestore,
-        'productionEntryRequests',
-        request.id
-      );
-      updateDocumentNonBlocking(requestDocRef, {
-        status: 'approved',
-        processedAt: new Date().toISOString(),
-      });
-      
-      // Step 5: Send a notification to the worker
-      sendNotification(
-        request.workerId,
-        'কাজের অনুরোধ অনুমোদিত',
-        `আপনার ${request.pieceCount} পিস ${request.categoryName}-এর কাজের অনুরোধটি অনুমোদিত হয়েছে।`
-      );
-
-      toast({
-        title: 'অনুরোধ অনুমোদিত হয়েছে',
-        description: `${request.workerName}-এর এন্ট্রি সফলভাবে যোগ করা হয়েছে।`,
-      });
-    } catch (err) {
-      console.error('Approval Error:', err);
-      toast({
-        variant: 'destructive',
-        title: 'অনুমোদন ব্যর্থ হয়েছে',
-        description: 'এন্ট্রি অনুমোদন করার সময় একটি সমস্যা হয়েছে।',
-      });
-    } finally {
-      setProcessingId(null);
-    }
+    console.log("Approving", request.id);
+    
+    // Simulate API call
+    setTimeout(() => {
+        setAllRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'approved' } : r));
+        toast({
+            title: 'অনুরোধ অনুমোদিত হয়েছে',
+            description: `${request.workerName}-এর এন্ট্রি সফলভাবে যোগ করা হয়েছে।`,
+        });
+        setProcessingId(null);
+    }, 500);
   };
 
   const handleReject = async (request: ProductionEntryRequest) => {
-    if (!firestore) return;
     setProcessingId(request.id);
+    console.log("Rejecting", request.id);
 
-    const requestDocRef = doc(
-      firestore,
-      'productionEntryRequests',
-      request.id
-    );
-
-    try {
-      updateDocumentNonBlocking(requestDocRef, {
-        status: 'rejected',
-        processedAt: new Date().toISOString(),
-      });
-      
-      sendNotification(
-        request.workerId,
-        'কাজের অনুরোধ বাতিল হয়েছে',
-        `আপনার ${request.pieceCount} পিস ${request.categoryName}-এর কাজের অনুরোধটি বাতিল করা হয়েছে।`
-      );
-
-      toast({
-        variant: 'destructive',
-        title: 'অনুরোধ বাতিল করা হয়েছে',
-        description: `${request.workerName}-এর এন্ট্রি বাতিল করা হয়েছে।`,
-      });
-    } catch (err) {
-      console.error('Rejection Error:', err);
-      toast({
-        variant: 'destructive',
-        title: 'বাতিল করতে সমস্যা হয়েছে',
-        description: 'অনুরোধটি বাতিল করার সময় একটি সমস্যা হয়েছে।',
-      });
-    } finally {
-      setProcessingId(null);
-    }
+    // Simulate API call
+    setTimeout(() => {
+        setAllRequests(prev => prev.map(r => r.id === request.id ? { ...r, status: 'rejected' } : r));
+        toast({
+            variant: 'destructive',
+            title: 'অনুরোধ বাতিল করা হয়েছে',
+            description: `${request.workerName}-এর এন্ট্রি বাতিল করা হয়েছে।`,
+        });
+        setProcessingId(null);
+    }, 500);
   };
 
   return (

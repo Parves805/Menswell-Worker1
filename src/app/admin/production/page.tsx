@@ -20,8 +20,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, getDocs, orderBy } from 'firebase/firestore';
 import type { Worker, ProductionEntry as ProductionEntryType } from '@/lib/types';
 import { AddProductionEntryDialog } from '@/components/admin/AddProductionEntryDialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -39,53 +37,36 @@ interface EnrichedProductionEntry extends ProductionEntryType {
   workerName: string;
 }
 
+const mockWorkers: Worker[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker${i+1}/40/40`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2023-01-10T10:00:00Z',
+    basicSalary: 12000,
+    contact: `0170000000${i+1}`,
+}));
+
+const mockAllEntries: EnrichedProductionEntry[] = [
+    { id: 'pe1', workerId: 'w1', workerName: 'কর্মী ১', date: '22/07/2024', categoryId: 'c1', categoryName: 'টি-শার্ট', pieceCount: 150, rate: 10, total: 1500 },
+    { id: 'pe2', workerId: 'w2', workerName: 'কর্মী ২', date: '22/07/2024', categoryId: 'c2', categoryName: 'পোলো শার্ট', pieceCount: 120, rate: 12, total: 1440 },
+    { id: 'pe3', workerId: 'w1', workerName: 'কর্মী ১', date: '21/07/2024', categoryId: 'c1', categoryName: 'টি-শার্ট', pieceCount: 100, rate: 10, total: 1000 },
+]
+
 export default function ProductionPage() {
-  const firestore = useFirestore();
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-  const [productionEntries, setProductionEntries] = React.useState<EnrichedProductionEntry[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [productionEntries, setProductionEntries] = React.useState<EnrichedProductionEntry[]>(mockAllEntries);
+  const [isLoading, setIsLoading] = React.useState(false);
 
-  const workersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'workers') : null),
-    [firestore]
-  );
-  const { data: workers } = useCollection<Worker>(workersQuery);
+  const workers = mockWorkers;
 
-  const fetchProductionEntries = React.useCallback(async () => {
-    if (!firestore || !workers || workers.length === 0) {
-        setIsLoading(false);
-        return;
-    };
-
-    setIsLoading(true);
-    const allEntries: EnrichedProductionEntry[] = [];
-    const workerMap = new Map(workers.map(w => [w.id, w.name]));
-
-    for (const worker of workers) {
-      const entriesQuery = query(collection(firestore, 'workers', worker.id, 'productionEntries'));
-      const querySnapshot = await getDocs(entriesQuery);
-      querySnapshot.forEach(doc => {
-        const data = doc.data() as ProductionEntryType;
-        allEntries.push({
-          ...data,
-          id: doc.id,
-          workerName: workerMap.get(data.workerId) || 'Unknown Worker',
-          date: new Date(data.date).toLocaleDateString('bn-BD'),
-        });
-      });
+  const handleEntryAdded = (newEntry: any) => {
+    const enrichedEntry: EnrichedProductionEntry = {
+        ...newEntry,
+        date: new Date(newEntry.date).toLocaleDateString('bn-BD'),
     }
-    setProductionEntries(allEntries.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    setIsLoading(false);
-  }, [firestore, workers]);
-
-
-  React.useEffect(() => {
-    fetchProductionEntries();
-  }, [fetchProductionEntries]);
-
-  const handleEntryAdded = () => {
-    // Refetch all data to ensure consistency
-    fetchProductionEntries();
+    setProductionEntries(prev => [enrichedEntry, ...prev]);
   };
 
   return (

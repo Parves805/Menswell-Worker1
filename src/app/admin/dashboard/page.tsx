@@ -147,7 +147,7 @@ export default function AdminDashboardPage() {
               </CardContent>
             </Card>
         </Link>
-        <Link href="/admin/production" className="transform transition-transform duration-200 hover:scale-105 group">
+        <Link href="/admin/production-requests" className="transform transition-transform duration-200 hover:scale-105 group">
             <Card className="transition-colors group-hover:border-primary h-full">
               <CardHeader className="pb-2">
                 <div className='flex flex-row items-center justify-between'>

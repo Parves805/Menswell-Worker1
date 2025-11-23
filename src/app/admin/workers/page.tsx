@@ -28,8 +28,8 @@ const mockWorkers: Worker[] = Array.from({ length: 8 }, (_, i) => ({
 }));
 
 const mockAdvances: { [workerId: string]: AdvancePayment[] } = {
-    'w1': [{ id: 'adv1', workerId: 'w1', date: '2024-07-01', amount: 2000 }],
-    'w2': [{ id: 'adv2', workerId: 'w2', date: '2024-07-05', amount: 1500 }],
+    'w1': [{ id: 'adv1', workerId: 'w1', date: '2024-07-01', amount: 2000, deducted: false }],
+    'w2': [{ id: 'adv2', workerId: 'w2', date: '2024-07-05', amount: 1500, deducted: false }],
 };
 
 const formatCurrency = (amount: number) => {
