@@ -12,7 +12,7 @@ interface WorkerIDCardProps {
 
 export const WorkerIDCard = React.forwardRef<HTMLDivElement, WorkerIDCardProps>(
   ({ worker, settings }, ref) => {
-    const companyLogo = settings?.adminLogoUrl || settings?.logoUrl || '/placeholder-logo.png';
+    const companyLogo = settings?.adminLogoUrl || settings?.logoUrl || 'https://picsum.photos/seed/logo/32/32';
     const companyName = settings?.companyName || 'GarmentFlow';
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${encodeURIComponent(
       `WorkerID:${worker.id}`
