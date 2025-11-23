@@ -17,6 +17,7 @@ import { useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, getDocs, doc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { WorkerCard } from '@/components/admin/workers/WorkerCard';
+import { AddWorkerDialog } from '@/components/admin/workers/AddWorkerDialog';
 
 // Mock Data
 const mockWorkers: Worker[] = Array.from({ length: 8 }, (_, i) => ({
@@ -39,12 +40,13 @@ export default function WorkersPage() {
   const firestore = useFirestore();
   const [advances, setAdvances] = React.useState<Map<string, number>>(new Map());
   const [isLoadingAdvances, setIsLoadingAdvances] = React.useState(true);
-  
+  const [isAddWorkerOpen, setIsAddWorkerOpen] = React.useState(false);
+
   const workersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'workers');
   }, [firestore]);
-  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
+  const { data: workers, isLoading: isLoadingWorkers, setData: setWorkers } = useCollection<Worker>(workersQuery);
 
   const settingsDocRef = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -81,9 +83,21 @@ export default function WorkersPage() {
         fetchAdvances();
     }
   }, [workers, fetchAdvances]);
+  
+  const handleWorkerAdded = (newWorker: Worker) => {
+    if (setWorkers) {
+        setWorkers((prevWorkers) => (prevWorkers ? [newWorker, ...prevWorkers] : [newWorker]));
+    }
+  };
 
 
   return (
+    <>
+    <AddWorkerDialog 
+        isOpen={isAddWorkerOpen} 
+        onOpenChange={setIsAddWorkerOpen} 
+        onWorkerAdded={handleWorkerAdded} 
+    />
     <div className='space-y-6'>
       <Card>
         <CardHeader className="flex-row items-center justify-between">
@@ -93,7 +107,7 @@ export default function WorkersPage() {
               আপনার ফ্যাক্টরির সকল কর্মীদের তালিকা এবং তথ্য দেখুন।
             </CardDescription>
           </div>
-           <Button>
+           <Button onClick={() => setIsAddWorkerOpen(true)}>
               <UserPlus className="mr-2 h-4 w-4" />
               নতুন কর্মী যোগ করুন
             </Button>
@@ -150,5 +164,6 @@ export default function WorkersPage() {
          )
       )}
     </div>
+    </>
   );
 }
