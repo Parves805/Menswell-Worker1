@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import {
   Card,
   CardHeader,
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { UserPlus } from 'lucide-react';
 import type { Worker, AdvancePayment, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCollection, useDoc } from '@/firebase';
+import { useCollection, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, query, where, getDocs, doc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { WorkerCard } from '@/components/admin/workers/WorkerCard';
@@ -39,13 +39,13 @@ export default function WorkersPage() {
   const [advances, setAdvances] = React.useState<Map<string, number>>(new Map());
   const [isLoadingAdvances, setIsLoadingAdvances] = React.useState(true);
   
-  const workersQuery = useMemo(() => {
+  const workersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'workers');
   }, [firestore]);
   const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
 
-  const settingsDocRef = useMemo(() => {
+  const settingsDocRef = useMemoFirebase(() => {
     if (!firestore) return null;
     return doc(firestore, 'settings', 'global');
   }, [firestore]);
