@@ -1,128 +1,95 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Checks if the request is authenticated (user is signed in).
-     */
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
-    
-    /**
-     * @description Checks if the user is an admin by verifying their email.
-     */
+
     function isAdmin() {
       return isSignedIn() && request.auth.token.email == 'mafuz@gmail.com';
     }
 
-    /**
-     * @description Checks if the authenticated user's ID matches the provided userId.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * @description Allows unauthenticated users to query by 'contact' for login.
-     */
-    function isSafeUnauthenticatedWorkerQuery() {
-        return request.auth == null && 
-               request.query.where[0][0] == 'contact' && 
-               request.query.where[0][1] == '==' && 
-               request.query.limit == 1;
+    // 1. GLOBAL ADMIN OVERRIDE
+    // An admin can read and write all data, bypassing all other rules.
+    match /{path=**} {
+      allow read, write: if isAdmin();
     }
 
-    /**
-     * @description Rules for the /workers/{workerId} collection.
-     */
+    // 2. WORKERS
+    // Workers can read their own data.
+    // They can only create their own document.
     match /workers/{workerId} {
-      allow get: if isOwner(workerId) || isAdmin();
-      allow list: if isAdmin() || isSafeUnauthenticatedWorkerQuery();
-      allow create: if isOwner(workerId) && request.resource.data.id == workerId;
-      allow update: if isOwner(workerId) || isAdmin();
-      allow delete: if isOwner(workerId) || isAdmin();
-    }
+      allow get: if isOwner(workerId);
+      allow create: if isOwner(workerId);
+      allow update: if isOwner(workerId);
 
-    /**
-     * @description Rules for worker-specific subcollections.
-     */
-    match /workers/{workerId}/{subcollection}/{docId} {
-      allow read, write: if isOwner(workerId) || isAdmin();
+      // Deny list and delete for non-admins to avoid exposing all user data.
+      allow list, delete: if false;
+
+      // Worker subcollections (owned data)
+      match /{subcollection}/{docId} {
+        allow read, write: if isOwner(workerId);
+      }
     }
     
-    /**
-     * @description Rules for the /chats/{workerId}/messages/{messageId} collection.
-     */
+    // 3. CHAT
+    // Workers can chat, admin can chat with anyone.
     match /chats/{workerId}/messages/{messageId} {
-        allow get, list: if isOwner(workerId) || isAdmin();
-        allow create: if (isOwner(workerId) && request.resource.data.senderId == workerId)
-                      || (isAdmin() && request.resource.data.senderId == 'admin');
-        allow update, delete: if false; // Messages are immutable
+        allow get, list: if isOwner(workerId);
+        allow create: if (isOwner(workerId) && request.resource.data.senderId == workerId) || (isAdmin() && request.resource.data.senderId == 'admin');
+        allow update, delete: if false; // Messages should be immutable
     }
 
-    /**
-     * @description Rules for public-read, admin-write collections.
-     */
+    // 4. PUBLIC-READ COLLECTIONS
+    // Any signed-in user can read, only admin can write.
     match /categories/{categoryId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false; // Let admins handle this via global rule
+    }
+    match /sliderImages/{sliderImageId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if false;
+    }
+    match /settings/global {
+      allow get: if true; // App settings are public
+      allow write: if false;
     }
 
-    match /sliderImages/{sliderImageId} {
-        allow read: if isSignedIn();
-        allow write: if isAdmin();
-    }
-    
-    /**
-     * @description Rules for worker request collections.
-     */
+    // 5. WORKER REQUESTS
+    // Workers can create requests. Workers can see their own requests.
     match /productionEntryRequests/{requestId} {
       allow create: if isOwner(request.resource.data.workerId);
-      allow get: if isOwner(resource.data.workerId) || isAdmin();
-      allow list, update, delete: if isAdmin();
+      allow get: if isOwner(resource.data.workerId);
+      allow list, update, delete: if false;
     }
-    
     match /advancePaymentRequests/{requestId} {
       allow create: if isOwner(request.resource.data.workerId);
-      allow get: if isOwner(resource.data.workerId) || isAdmin();
-      allow list, update, delete: if isAdmin();
+      allow get: if isOwner(resource.data.workerId);
+      allow list, update, delete: if false;
     }
-
-    /**
-     * @description Rules for the admin-only management collections.
-     */
+    
+    // 6. ADMIN-ONLY COLLECTIONS (Explicitly defined for clarity)
+    // Though the global admin rule covers this, explicit rules are good practice.
     match /expenses/{expenseId} {
-      allow read, write: if isAdmin();
+      allow read, write: if false;
     }
-
-    match /activityLogs/{activityLogId} {
-      allow read, write: if isAdmin();
+    match /customers/{customerId}/{path=**} {
+      allow read, write: if false;
     }
-    
-    match /sentNotifications/{notificationId} {
-        allow read, write: if isAdmin();
-    }
-    
-    match /customers/{customerId} {
-      allow read, write: if isAdmin();
-    }
-    
-    match /customers/{customerId}/{subcollection=**} {
-      allow read, write: if isAdmin();
-    }
-
     match /investments/{investmentId} {
-        allow read, write: if isAdmin();
+        allow read, write: if false;
     }
-    
-    /**
-     * @description Rules for the global settings document.
-     */
-    match /settings/global {
-      allow read: if true;
-      allow write: if isAdmin();
+    match /activityLogs/{activityLogId} {
+      allow read, write: if false;
+    }
+     match /sentNotifications/{notificationId} {
+        allow read, write: if false;
     }
   }
 }
