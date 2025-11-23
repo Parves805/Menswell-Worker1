@@ -7,11 +7,6 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
-      // Use the specific Admin UID for reliable validation
-      return isSignedIn() && request.auth.uid == 'JE4k2LBom5g1b63rmiSrNtGiqvG2';
-    }
-
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -19,7 +14,7 @@ service cloud.firestore {
     // 1. GLOBAL ADMIN OVERRIDE
     // An admin can read and write ALL data, bypassing all other rules.
     match /{path=**} {
-      allow read, write: if isAdmin();
+      allow read, write: if isSignedIn() && request.auth.uid == 'JE4k2LBom5g1b63rmiSrNtGiqvG2';
     }
 
     // 2. WORKERS
@@ -40,7 +35,7 @@ service cloud.firestore {
     // Workers can chat with admin.
     match /chats/{workerId}/messages/{messageId} {
         allow read, list: if isOwner(workerId);
-        allow create: if (isOwner(workerId) && request.resource.data.senderId == workerId) || (isAdmin() && request.resource.data.senderId == 'admin');
+        allow create: if (isOwner(workerId) && request.resource.data.senderId == workerId) || (isSignedIn() && request.auth.uid == 'JE4k2LBom5g1b63rmiSrNtGiqvG2' && request.resource.data.senderId == 'admin');
         allow update, delete: if false; // Messages are immutable
     }
 
