@@ -131,50 +131,56 @@ export default function AdminDashboardPage() {
       </div>
       
       <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-medium">মোট কর্মী</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div>
-              <div className="text-2xl font-bold">{isLoadingWorkers ? <Skeleton className='h-8 w-12'/> : workers?.length ?? 0}</div>
-              <p className="text-xs text-muted-foreground">নিবন্ধিত কর্মীর সংখ্যা</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <div className='flex flex-row items-center justify-between'>
-              <CardTitle className="text-sm font-medium">আজকের উৎপাদন</CardTitle>
-              <Scissors className="h-4 w-4 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div>
-              <div className="text-2xl font-bold">{totalPieces.toLocaleString('bn-BD')} পিস</div>
-              <p className="text-xs text-muted-foreground">আজ সকল কর্মীর মোট কাজ</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-medium">মোট অগ্রিম প্রদান</CardTitle>
-              <TakaIcon className="h-4 w-4 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div>
-              <div className="text-2xl font-bold text-destructive">
-                {formatCurrency(totalAdvance)}
-              </div>
-              <p className="text-xs text-muted-foreground">চলতি মাসে মোট প্রদান</p>
-            </div>
-          </CardContent>
-        </Card>
+        <Link href="/admin/workers" className="transform transition-transform duration-200 hover:scale-105 group">
+            <Card className="transition-colors group-hover:border-primary h-full">
+              <CardHeader className="pb-2">
+                <div className="flex flex-row items-center justify-between">
+                  <CardTitle className="text-sm font-medium">মোট কর্মী</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div>
+                  <div className="text-2xl font-bold">{isLoadingWorkers ? <Skeleton className='h-8 w-12'/> : workers?.length ?? 0}</div>
+                  <p className="text-xs text-muted-foreground">নিবন্ধিত কর্মীর সংখ্যা</p>
+                </div>
+              </CardContent>
+            </Card>
+        </Link>
+        <Link href="/admin/production" className="transform transition-transform duration-200 hover:scale-105 group">
+            <Card className="transition-colors group-hover:border-primary h-full">
+              <CardHeader className="pb-2">
+                <div className='flex flex-row items-center justify-between'>
+                  <CardTitle className="text-sm font-medium">আজকের উৎপাদন</CardTitle>
+                  <Scissors className="h-4 w-4 text-muted-foreground" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div>
+                  <div className="text-2xl font-bold">{totalPieces.toLocaleString('bn-BD')} পিস</div>
+                  <p className="text-xs text-muted-foreground">আজ সকল কর্মীর মোট কাজ</p>
+                </div>
+              </CardContent>
+            </Card>
+        </Link>
+        <Link href="/admin/advance-requests" className="transform transition-transform duration-200 hover:scale-105 group">
+            <Card className="transition-colors group-hover:border-primary h-full">
+              <CardHeader className="pb-2">
+                <div className="flex flex-row items-center justify-between">
+                  <CardTitle className="text-sm font-medium">মোট অগ্রিম প্রদান</CardTitle>
+                  <TakaIcon className="h-4 w-4 text-muted-foreground" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div>
+                  <div className="text-2xl font-bold text-destructive">
+                    {formatCurrency(totalAdvance)}
+                  </div>
+                  <p className="text-xs text-muted-foreground">চলতি মাসে মোট প্রদান</p>
+                </div>
+              </CardContent>
+            </Card>
+        </Link>
         <Link href="/admin/expenses" className="transform transition-transform duration-200 hover:scale-105 group">
             <Card className="transition-colors group-hover:border-primary h-full">
                 <CardHeader className="pb-2">
