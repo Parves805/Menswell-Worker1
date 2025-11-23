@@ -1,19 +1,21 @@
 
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Card,
-  CardContent,
   CardHeader,
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { UserPlus, Wallet, Phone, Calendar, Briefcase, Tag } from 'lucide-react';
-import type { Worker, AdvancePayment } from '@/lib/types';
+import { UserPlus } from 'lucide-react';
+import type { Worker, AdvancePayment, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCollection, useDoc } from '@/firebase';
+import { collection, query, where, getDocs, doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { WorkerCard } from '@/components/admin/workers/WorkerCard';
 
 // Mock Data
 const mockWorkers: Worker[] = Array.from({ length: 8 }, (_, i) => ({
@@ -32,89 +34,46 @@ const mockAdvances: { [workerId: string]: AdvancePayment[] } = {
     'w2': [{ id: 'adv2', workerId: 'w2', date: '2024-07-05', amount: 1500, deducted: false }],
 };
 
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('bn-BD', {
-        style: 'currency',
-        currency: 'BDT',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(amount);
-};
-
-function WorkerCard({ worker, totalAdvance, isLoadingAdvances }: { worker: Worker, totalAdvance: number, isLoadingAdvances: boolean }) {
-    return (
-        <Card key={worker.id} className="flex flex-col">
-             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 bg-muted/50 rounded-t-lg">
-                <CardTitle className="text-sm font-medium">মোট অগ্রিম</CardTitle>
-                <Wallet className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-             <CardContent className="pt-2 pb-4 bg-muted/50">
-                {isLoadingAdvances ? (
-                    <Skeleton className="h-7 w-28" />
-                ) : (
-                    <div className="text-2xl font-bold text-destructive">{formatCurrency(totalAdvance)}</div>
-                )}
-            </CardContent>
-            
-            <div className="p-6 flex flex-col items-center text-center flex-1">
-                <Avatar className="h-24 w-24 mb-4 border-4 border-background ring-2 ring-primary">
-                    <AvatarImage src={worker.photoUrl} alt={worker.name} />
-                    <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <h3 className="text-xl font-bold">{worker.name}</h3>
-                <p className="text-sm text-primary font-medium">{worker.designation}</p>
-            </div>
-            
-            <div className="px-6 pb-6 text-sm text-muted-foreground space-y-3">
-                 <div className="flex items-center gap-3">
-                    <Calendar className="h-4 w-4" />
-                    <span>যোগদান: {new Date(worker.joinDate).toLocaleDateString('bn-BD')}</span>
-                </div>
-                 <div className="flex items-center gap-3">
-                    <Phone className="h-4 w-4" />
-                    <span>{worker.contact || 'N/A'}</span>
-                </div>
-                 <div className="flex items-center gap-3">
-                    <Briefcase className="h-4 w-4" />
-                    <span>বিভাগ: {worker.department || 'N/A'}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    <Tag className="h-4 w-4" />
-                    <span>মূল বেতন: {formatCurrency(worker.basicSalary || 0)}</span>
-                </div>
-            </div>
-        </Card>
-    );
-}
-
 export default function WorkersPage() {
+  const firestore = useFirestore();
   const [advances, setAdvances] = React.useState<Map<string, number>>(new Map());
   const [isLoadingAdvances, setIsLoadingAdvances] = React.useState(true);
+  
+  const workersQuery = useMemo(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'workers');
+  }, [firestore]);
+  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
 
-  const workers = mockWorkers;
-  const isLoadingWorkers = false;
+  const settingsDocRef = useMemo(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'settings', 'global');
+  }, [firestore]);
+  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+
 
   const fetchAdvances = React.useCallback(async () => {
-    if (!workers) return;
+    if (!workers || !firestore) return;
     
     setIsLoadingAdvances(true);
     const advancesMap = new Map<string, number>();
 
-    // Simulate fetching
-    setTimeout(() => {
-        for (const worker of workers) {
-            const workerAdvances = mockAdvances[worker.id] || [];
-            let totalAdvance = 0;
-            workerAdvances.forEach(adv => {
-                totalAdvance += adv.amount;
-            });
-            advancesMap.set(worker.id, totalAdvance);
-        }
-        setAdvances(advancesMap);
-        setIsLoadingAdvances(false);
-    }, 500);
-
-  }, [workers]);
+    for (const worker of workers) {
+      const advancesColRef = collection(firestore, `workers/${worker.id}/advancePayments`);
+      const q = query(advancesColRef, where('deducted', '==', false));
+      
+      try {
+        const querySnapshot = await getDocs(q);
+        const totalAdvance = querySnapshot.docs.reduce((sum, doc) => sum + doc.data().amount, 0);
+        advancesMap.set(worker.id, totalAdvance);
+      } catch (e) {
+        console.error(`Failed to fetch advances for worker ${worker.id}`, e);
+        advancesMap.set(worker.id, 0); // Default to 0 on error
+      }
+    }
+    setAdvances(advancesMap);
+    setIsLoadingAdvances(false);
+  }, [workers, firestore]);
 
   React.useEffect(() => {
     if (workers) {
@@ -175,6 +134,7 @@ export default function WorkersPage() {
                 worker={worker} 
                 totalAdvance={advances.get(worker.id) || 0}
                 isLoadingAdvances={isLoadingAdvances}
+                settings={settings}
             />
           ))}
         </div>
