@@ -2,88 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // 1. GLOBAL ADMIN OVERRIDE
-    // An admin can read and write ALL data, bypassing all other rules.
+    // Allow public read access to all documents.
+    // This removes all authentication and authorization for read operations.
     match /{path=**} {
-      allow read, write: if isSignedIn() && request.auth.uid == 'JE4k2LBom5g1b63rmiSrNtGiqvG2';
-    }
-
-    // 2. WORKERS
-    // Workers can read their own data.
-    match /workers/{workerId} {
-      allow get: if isOwner(workerId);
-      allow create: if isOwner(workerId); // Allows user to create their own profile doc
-      allow update: if isOwner(workerId); // Allows user to update their own profile
-      allow delete: if false; // Only admin can delete
-      
-      // Worker subcollections (owned data)
-      match /{subcollection}/{docId} {
-        allow read, write: if isOwner(workerId);
-      }
+      allow read: if true;
     }
     
-    // 3. CHAT
-    // Workers can chat with admin.
-    match /chats/{workerId}/messages/{messageId} {
-        allow read, list: if isOwner(workerId);
-        allow create: if (isOwner(workerId) && request.resource.data.senderId == workerId) || (isSignedIn() && request.auth.uid == 'JE4k2LBom5g1b63rmiSrNtGiqvG2' && request.resource.data.senderId == 'admin');
-        allow update, delete: if false; // Messages are immutable
-    }
-
-    // 4. PUBLIC-READ COLLECTIONS
-    // Any signed-in user can read, only admin can write.
-    match /categories/{categoryId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if false; // Let admin handle this via global rule
-    }
-    match /sliderImages/{sliderImageId} {
-        allow get, list: if isSignedIn();
-        allow create, update, delete: if false; // Let admin handle this via global rule
-    }
-    match /settings/global {
-      allow get: if true; // App settings are public
-      allow write: if false; // Let admin handle this via global rule
-    }
-
-    // 5. WORKER REQUESTS
-    // Workers can create and read their own requests.
-    match /productionEntryRequests/{requestId} {
-      allow create: if isOwner(request.resource.data.workerId);
-      allow get: if isOwner(resource.data.workerId);
-      // Let admin list, update, delete via global rule
-      allow list, update, delete: if false;
-    }
-    match /advancePaymentRequests/{requestId} {
-      allow create: if isOwner(request.resource.data.workerId);
-      allow get: if isOwner(resource.data.workerId);
-      // Let admin list, update, delete via global rule
-      allow list, update, delete: if false;
-    }
-    
-    // 6. EXPLICITLY DENY non-admin write access to admin-only collections for clarity
-    match /expenses/{expenseId} {
-      allow read, write: if false;
-    }
-    match /customers/{customerId}/{path=**} {
-      allow read, write: if false;
-    }
-    match /investments/{investmentId} {
-        allow read, write: if false;
-    }
-    match /activityLogs/{activityLogId} {
-      allow read, write: if false;
-    }
-     match /sentNotifications/{notificationId} {
-        allow read, write: if false;
+    // For simplicity, allow write operations as well for now.
+    // WARNING: This is insecure for a production environment.
+    // You should re-introduce authentication and proper authorization rules
+    // before deploying to production.
+    match /{path=**} {
+      allow write: if true; 
     }
   }
 }

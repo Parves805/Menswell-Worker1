@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -20,7 +19,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useAuth } from '@/firebase';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/lib/types';
 import {
@@ -81,26 +79,10 @@ function MainNav({ items, onLinkClick }: { items: NavItem[], onLinkClick?: () =>
 }
 
 export default function AdminPanelLayout({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
-  const auth = useAuth();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
 
   const companyName = 'মেনসওয়েল';
   const companyLogo = '';
-
-  const handleLogout = () => {
-    if (auth) {
-      signOut(auth);
-    }
-  };
-  
-  if (isUserLoading) {
-    return (
-        <div className="flex min-h-screen w-full items-center justify-center">
-            <p>লোড হচ্ছে...</p>
-        </div>
-    )
-  }
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -155,27 +137,24 @@ export default function AdminPanelLayout({ children }: { children: React.ReactNo
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full">
                 <Avatar className="h-8 w-8">
-                    <AvatarImage src={user?.photoURL ?? `https://picsum.photos/seed/${user?.uid}/32/32`} alt={user?.displayName ?? "Admin"} />
-                    <AvatarFallback>{user?.displayName?.charAt(0) ?? "A"}</AvatarFallback>
+                    <AvatarImage src={'https://picsum.photos/seed/admin-avatar/32/32'} alt={"Admin"} />
+                    <AvatarFallback>A</AvatarFallback>
                 </Avatar>
                 <span className="sr-only">Toggle user menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>
-                  {isUserLoading ? <Skeleton className="h-5 w-24" /> : user?.displayName}
+                  অ্যাডমিন
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/admin/profile">প্রোফাইল</Link>
-              </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/admin/settings">সেটিংস</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+              <DropdownMenuItem onClick={() => window.location.href = '/'} className="text-destructive">
                 <LogOut className="mr-2 h-4 w-4" />
-                লগ-আউট
+                ইউজার প্যানেলে যান
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -187,4 +166,3 @@ export default function AdminPanelLayout({ children }: { children: React.ReactNo
     </div>
   );
 }
-
