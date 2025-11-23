@@ -18,8 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy } from 'firebase/firestore';
 import type { Customer, Sale, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, User, Phone, MapPin, Receipt, PlusCircle, Printer, Download, Calendar as CalendarIcon } from 'lucide-react';
@@ -35,6 +33,28 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { bn } from 'date-fns/locale';
 
+// Mock data
+const mockCustomers: Customer[] = Array.from({ length: 3 }, (_, i) => ({
+    id: `c${i+1}`,
+    name: `কাস্টমার ${i+1}`,
+    contact: `0180000000${i+1}`,
+    address: `Address ${i+1}`,
+    totalBilled: (i+1) * 50000,
+    totalPaid: (i+1) * 45000,
+}));
+
+const mockSales: Sale[] = [
+    { id: 's1', customerId: 'c1', date: '2024-07-20T00:00:00Z', items: [{ description: 'টি-শার্ট', quantity: 100, price: 150 }], totalAmount: 15000, amountPaid: 10000 },
+    { id: 's2', customerId: 'c1', date: '2024-06-15T00:00:00Z', items: [{ description: 'পোলো শার্ট', quantity: 50, price: 200 }], totalAmount: 10000, amountPaid: 10000 },
+    { id: 's3', customerId: 'c2', date: '2024-07-18T00:00:00Z', items: [{ description: 'শার্ট', quantity: 80, price: 300 }], totalAmount: 24000, amountPaid: 20000 },
+];
+
+const mockSettings: AppSettings = {
+    companyName: 'মেনসওয়েল',
+    companyAddress: '১২৩, প্রধান সড়ক, ঢাকা-১২১৬',
+    companyPhone: '+880123456789',
+    companyEmail: 'contact@menswell.com',
+};
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -48,7 +68,6 @@ const formatCurrency = (amount: number) => {
 export default function CustomerDetailPage() {
   const params = useParams();
   const customerId = params.customerId as string;
-  const firestore = useFirestore();
   const router = useRouter();
   const [isSaleDialogOpen, setIsSaleDialogOpen] = useState(false);
   const [selectedSaleForInvoice, setSelectedSaleForInvoice] = useState<Sale | null>(null);
@@ -56,24 +75,22 @@ export default function CustomerDetailPage() {
   const allSalesRef = useRef<HTMLDivElement>(null);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
+  const [customer, setCustomer] = useState<Customer | undefined>(mockCustomers.find(c => c.id === customerId));
+  const [sales, setSales] = useState<Sale[]>(mockSales.filter(s => s.customerId === customerId));
+  const [isLoadingCustomer, setIsLoadingCustomer] = useState(false);
+  const [isLoadingSales, setIsLoadingSales] = useState(false);
+
+  const settings = mockSettings;
   
-  const customerDocRef = useMemoFirebase(
-    () => (firestore && customerId ? doc(firestore, 'customers', customerId) : null),
-    [firestore, customerId]
-  );
-  const { data: customer, isLoading: isLoadingCustomer, error: customerError } = useDoc<Customer>(customerDocRef);
-  
-  const salesQuery = useMemoFirebase(
-    () => (firestore && customerId ? query(collection(firestore, 'customers', customerId, 'sales'), orderBy('date', 'desc')) : null),
-    [firestore, customerId]
-  );
-  const { data: sales, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
-  
-  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
-  
-  const handleSaleAdded = () => {
-    // The useDoc and useCollection hooks will automatically update the data
+  const handleSaleAdded = (newSale: Sale) => {
+    setSales(prev => [newSale, ...prev]);
+    if (customer) {
+        setCustomer(prev => prev ? ({
+            ...prev,
+            totalBilled: prev.totalBilled + newSale.totalAmount,
+            totalPaid: prev.totalPaid + newSale.amountPaid,
+        }) : undefined);
+    }
   };
 
   const filteredSalesForPdf = useMemo(() => {
@@ -162,7 +179,7 @@ export default function CustomerDetailPage() {
     )
   }
 
-  if (customerError || !customer) {
+  if (!customer) {
     return (
         <Card>
             <CardHeader>

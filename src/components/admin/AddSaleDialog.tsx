@@ -15,10 +15,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/DatePicker';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
-import { collection, doc, increment } from 'firebase/firestore';
 import { X, PlusCircle } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
+import { Sale } from '@/lib/types';
 
 interface SaleItem {
   description: string;
@@ -30,7 +29,7 @@ interface AddSaleDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   customerId: string;
-  onSaleAdded: () => void;
+  onSaleAdded: (sale: Sale) => void;
 }
 
 const formatCurrency = (amount: number) => {
@@ -45,7 +44,6 @@ const formatCurrency = (amount: number) => {
 
 export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }: AddSaleDialogProps) {
   const { toast } = useToast();
-  const firestore = useFirestore();
 
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [items, setItems] = useState<SaleItem[]>([{ description: '', quantity: 0, price: 0 }]);
@@ -96,7 +94,7 @@ export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }:
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!date || !customerId || !firestore || items.some(item => !item.description || item.quantity <= 0 || item.price <= 0)) {
+    if (!date || !customerId || items.some(item => !item.description || item.quantity <= 0 || item.price <= 0)) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -106,7 +104,8 @@ export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }:
     }
     setIsSubmitting(true);
 
-    const newSale = {
+    const newSale: Sale = {
+      id: `s${Date.now()}`,
       date: date.toISOString(),
       customerId,
       items,
@@ -114,28 +113,15 @@ export function AddSaleDialog({ isOpen, onOpenChange, customerId, onSaleAdded }:
       amountPaid,
     };
 
-    try {
-        const salesColRef = collection(firestore, 'customers', customerId, 'sales');
-        await addDocumentNonBlocking(salesColRef, newSale);
-
-        const customerDocRef = doc(firestore, 'customers', customerId);
-        updateDocumentNonBlocking(customerDocRef, {
-            totalBilled: increment(totalAmount),
-            totalPaid: increment(amountPaid)
-        });
-
+    setTimeout(() => {
+        onSaleAdded(newSale);
         toast({
             title: 'সেল যোগ হয়েছে',
             description: `বিক্রির হিসাব সফলভাবে যোগ করা হয়েছে।`,
         });
-        
-        onSaleAdded();
         onOpenChange(false);
-    } catch (err) {
-        toast({ variant: 'destructive', title: 'ত্রুটি', description: 'সেল যোগ করতে সমস্যা হয়েছে।' });
-    } finally {
         setIsSubmitting(false);
-    }
+    }, 500);
   };
 
   return (

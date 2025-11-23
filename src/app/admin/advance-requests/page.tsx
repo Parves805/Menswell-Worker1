@@ -20,19 +20,30 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eye, Check, X } from 'lucide-react';
-import {
-  useCollection,
-  useFirestore,
-  useMemoFirebase,
-  updateDocumentNonBlocking,
-  addDocumentNonBlocking,
-} from '@/firebase';
-import { collection, query, doc, orderBy, where } from 'firebase/firestore';
 import type { AdvancePaymentRequest, Worker } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+
+// Mock Data
+const mockWorkers: Worker[] = Array.from({ length: 3 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker${i+1}/40/40`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2023-01-10T10:00:00Z',
+    basicSalary: 12000,
+    contact: `0170000000${i+1}`,
+}));
+
+const mockAllRequests: AdvancePaymentRequest[] = [
+    { id: 'r1', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-25T00:00:00.000Z', amount: 5000, status: 'pending', requestedAt: '2024-07-24T10:00:00.000Z' },
+    { id: 'r2', workerId: 'w2', workerName: 'কর্মী ২', date: '2024-07-25T00:00:00.000Z', amount: 3000, status: 'pending', requestedAt: '2024-07-24T11:00:00.000Z' },
+    { id: 'r3', workerId: 'w1', workerName: 'কর্মী ১', date: '2024-07-15T00:00:00.000Z', amount: 2000, status: 'approved', requestedAt: '2024-07-14T09:00:00.000Z', processedAt: '2024-07-14T12:00:00.000Z' },
+    { id: 'r4', workerId: 'w3', workerName: 'কর্মী ৩', date: '2024-07-20T00:00:00.000Z', amount: 4000, status: 'rejected', requestedAt: '2024-07-19T14:00:00.000Z', processedAt: '2024-07-19T16:00:00.000Z' },
+];
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -86,17 +97,8 @@ function RequestsTable({ requests }: { requests: AdvancePaymentRequest[] }) {
 }
 
 function WorkerDetailsDialog({ worker }: { worker: Worker }) {
-    const firestore = useFirestore();
-    const requestsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(
-            collection(firestore, 'advancePaymentRequests'),
-            where('workerId', '==', worker.id),
-            orderBy('requestedAt', 'desc')
-        );
-    }, [firestore, worker.id]);
-
-    const { data: requests, isLoading } = useCollection<AdvancePaymentRequest>(requestsQuery);
+    const requests = mockAllRequests.filter(r => r.workerId === worker.id);
+    const isLoading = false;
     
     return (
         <DialogContent className="sm:max-w-lg">
@@ -116,71 +118,32 @@ function WorkerDetailsDialog({ worker }: { worker: Worker }) {
 }
 
 
-function WorkerCard({ worker, requests }: { worker: Worker, requests: AdvancePaymentRequest[] }) {
+function WorkerCard({ worker, requests, onUpdateRequest }: { worker: Worker, requests: AdvancePaymentRequest[], onUpdateRequest: (id: string, status: 'approved' | 'rejected') => void }) {
     const { toast } = useToast();
-    const firestore = useFirestore();
     const [processingId, setProcessingId] = useState<string | null>(null);
 
     const pendingRequests = useMemo(() => requests.filter(r => r.status === 'pending'), [requests]);
     const approvedCount = useMemo(() => requests.filter(r => r.status === 'approved').length, [requests]);
     const rejectedCount = useMemo(() => requests.filter(r => r.status === 'rejected').length, [requests]);
     
-    const sendNotification = (workerId: string, title: string, message: string) => {
-        if (!firestore) return;
-        const notificationsCol = collection(firestore, 'workers', workerId, 'notifications');
-        addDocumentNonBlocking(notificationsCol, {
-          workerId,
-          title,
-          message,
-          isRead: false,
-          createdAt: new Date().toISOString(),
-        });
-    };
-    
     const handleApprove = async (request: AdvancePaymentRequest) => {
-        if (!firestore) return;
         setProcessingId(request.id);
-        const requestDocRef = doc(firestore, 'advancePaymentRequests', request.id);
-        const workerAdvanceColRef = collection(firestore, 'workers', request.workerId, 'advancePayments');
-        const expensesColRef = collection(firestore, 'expenses');
-        try {
-          await addDocumentNonBlocking(workerAdvanceColRef, {
-            date: request.date,
-            workerId: request.workerId,
-            amount: request.amount,
-            deducted: false,
-          });
-          await addDocumentNonBlocking(expensesColRef, {
-              date: request.date,
-              amount: request.amount,
-              description: `Advance to ${request.workerName}`,
-              category: 'Advance Payment',
-          });
-          updateDocumentNonBlocking(requestDocRef, { status: 'approved', processedAt: new Date().toISOString() });
-          sendNotification(request.workerId, 'অগ্রিম টাকার অনুরোধ অনুমোদিত', `আপনার ${formatCurrency(request.amount)} অগ্রিম টাকার অনুরোধটি অনুমোদিত হয়েছে।`);
+        // Simulate API call
+        setTimeout(() => {
+          onUpdateRequest(request.id, 'approved');
           toast({ title: 'অনুরোধ অনুমোদিত হয়েছে' });
-        } catch (err) {
-          console.error('Approval Error:', err);
-          toast({ variant: 'destructive', title: 'অনুমোদন ব্যর্থ হয়েছে' });
-        } finally {
           setProcessingId(null);
-        }
+        }, 500);
     };
 
     const handleReject = async (request: AdvancePaymentRequest) => {
-        if (!firestore) return;
         setProcessingId(request.id);
-        const requestDocRef = doc(firestore, 'advancePaymentRequests', request.id);
-        try {
-          updateDocumentNonBlocking(requestDocRef, { status: 'rejected', processedAt: new Date().toISOString() });
-          sendNotification(request.workerId, 'অগ্রিম টাকার অনুরোধ বাতিল হয়েছে', `আপনার ${formatCurrency(request.amount)} অগ্রিম টাকার অনুরোধটি বাতিল করা হয়েছে।`);
+        // Simulate API call
+        setTimeout(() => {
+          onUpdateRequest(request.id, 'rejected');
           toast({ variant: 'destructive', title: 'অনুরোধ বাতিল করা হয়েছে' });
-        } catch (err) {
-          console.error('Rejection Error:', err);
-          toast({ variant: 'destructive', title: 'বাতিল করতে সমস্যা হয়েছে' });
-        } finally {
           setProcessingId(null);
-        }
+        }, 500);
     };
 
 
@@ -188,7 +151,7 @@ function WorkerCard({ worker, requests }: { worker: Worker, requests: AdvancePay
         <Card>
             <CardHeader className="flex-row items-center gap-4 p-4">
                  <Avatar className="h-12 w-12">
-                    <AvatarImage src={worker.photo} alt={worker.name} />
+                    <AvatarImage src={worker.photoUrl} alt={worker.name} />
                     <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
@@ -251,20 +214,17 @@ function WorkerCard({ worker, requests }: { worker: Worker, requests: AdvancePay
 
 
 export default function AdvanceRequestsPage() {
-  const firestore = useFirestore();
+  const [workers, setWorkers] = useState<Worker[]>(mockWorkers);
+  const [allRequests, setAllRequests] = useState<AdvancePaymentRequest[]>(mockAllRequests);
+  const [isLoadingWorkers, setIsLoadingWorkers] = useState(false);
+  const [isLoadingRequests, setIsLoadingRequests] = useState(false);
 
-  const workersQuery = useMemoFirebase(
-    () => firestore ? query(collection(firestore, 'workers'), orderBy('name', 'asc')) : null,
-    [firestore]
-  );
-  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
-
-  const requestsQuery = useMemoFirebase(
-    () => firestore ? query(collection(firestore, 'advancePaymentRequests'), orderBy('requestedAt', 'desc')) : null,
-    [firestore]
-  );
-  const { data: allRequests, isLoading: isLoadingRequests } = useCollection<AdvancePaymentRequest>(requestsQuery);
-
+  const handleUpdateRequest = (requestId: string, status: 'approved' | 'rejected') => {
+      setAllRequests(prev => prev.map(req => 
+          req.id === requestId ? { ...req, status } : req
+      ));
+  };
+  
   const requestsByWorker = useMemo(() => {
     const map = new Map<string, AdvancePaymentRequest[]>();
     if (!allRequests) return map;
@@ -298,7 +258,7 @@ export default function AdvanceRequestsPage() {
       ) : workers && workers.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {workers.map(worker => (
-                <WorkerCard key={worker.id} worker={worker} requests={requestsByWorker.get(worker.id) || []} />
+                <WorkerCard key={worker.id} worker={worker} requests={requestsByWorker.get(worker.id) || []} onUpdateRequest={handleUpdateRequest} />
             ))}
         </div>
       ) : (

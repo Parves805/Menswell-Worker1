@@ -2,14 +2,6 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import {
-  collection,
-  addDoc,
-  serverTimestamp,
-  query,
-  orderBy,
-} from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -17,31 +9,44 @@ import { Send, User, MessageSquare } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { ChatMessage, Worker } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
+// Mock Data
+const mockWorkers: Worker[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker-chat${i+1}/40/40`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2023-01-10T10:00:00Z',
+    basicSalary: 12000,
+    contact: `0170000000${i+1}`,
+}));
+
+const mockMessages: { [key: string]: ChatMessage[] } = {
+    'w1': [
+        { id: 'm1', senderId: 'w1', text: 'আমার গত মাসের বেতন কত হয়েছে?', timestamp: new Date(Date.now() - 3 * 60 * 1000).toISOString(), isRead: true },
+        { id: 'm2', senderId: 'admin', text: 'আপনার গত মাসের বেতনের হিসাব করা হচ্ছে। অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।', timestamp: new Date(Date.now() - 2 * 60 * 1000).toISOString(), isRead: true },
+    ],
+    'w2': [
+        { id: 'm3', senderId: 'w2', text: 'আমার অগ্রিম টাকার অনুরোধের কী অবস্থা?', timestamp: new Date(Date.now() - 5 * 60 * 1000).toISOString(), isRead: false },
+    ],
+};
+
+
 export default function AdminChatPage() {
-  const { user: adminUser } = useUser();
-  const firestore = useFirestore();
   const [newMessage, setNewMessage] = useState('');
   const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
 
-  const workersQuery = useMemoFirebase(
-    () => firestore ? query(collection(firestore, 'workers'), orderBy('name', 'asc')) : null,
-    [firestore]
-  );
-  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
+  const workers = mockWorkers;
+  const isLoadingWorkers = false;
 
-  const messagesQuery = useMemoFirebase(() => {
-    if (!firestore || !selectedWorker) return null;
-    return query(
-      collection(firestore, 'chats', selectedWorker.id, 'messages'),
-      orderBy('timestamp', 'asc')
-    );
-  }, [firestore, selectedWorker]);
-
-  const { data: messages, isLoading: isLoadingMessages } = useCollection<ChatMessage>(messagesQuery);
+  const adminUser = {
+      photoURL: 'https://picsum.photos/seed/admin/40/40'
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -51,19 +56,31 @@ export default function AdminChatPage() {
     scrollToBottom();
   }, [messages]);
 
+  useEffect(() => {
+    if (selectedWorker) {
+        setIsLoadingMessages(true);
+        setTimeout(() => {
+            setMessages(mockMessages[selectedWorker.id] || []);
+            setIsLoadingMessages(false);
+        }, 500);
+    } else {
+        setMessages([]);
+    }
+  }, [selectedWorker]);
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newMessage.trim() === '' || !adminUser || !firestore || !selectedWorker) return;
+    if (newMessage.trim() === '' || !selectedWorker) return;
 
-    const messageData = {
+    const messageData: ChatMessage = {
+      id: `m${Date.now()}`,
       text: newMessage,
       senderId: 'admin', // Special ID for admin
-      timestamp: serverTimestamp(),
+      timestamp: new Date().toISOString(),
       isRead: false,
     };
     
-    const messagesCol = collection(firestore, 'chats', selectedWorker.id, 'messages');
-    addDocumentNonBlocking(messagesCol, messageData);
+    setMessages(prev => [...prev, messageData]);
     setNewMessage('');
   };
 
@@ -90,7 +107,7 @@ export default function AdminChatPage() {
                         )}
                     >
                         <Avatar className="h-10 w-10">
-                            <AvatarImage src={worker.photo} alt={worker.name} />
+                            <AvatarImage src={worker.photoUrl} alt={worker.name} />
                             <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -123,7 +140,7 @@ export default function AdminChatPage() {
                     </Button>
                     <CardTitle className="flex items-center gap-3">
                          <Avatar className="h-10 w-10">
-                            <AvatarImage src={selectedWorker.photo} alt={selectedWorker.name} />
+                            <AvatarImage src={selectedWorker.photoUrl} alt={selectedWorker.name} />
                             <AvatarFallback>{selectedWorker.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
@@ -144,7 +161,7 @@ export default function AdminChatPage() {
                     >
                         {msg.senderId !== 'admin' && (
                         <Avatar className="h-8 w-8">
-                            <AvatarImage src={selectedWorker.photo} alt={selectedWorker.name} />
+                            <AvatarImage src={selectedWorker.photoUrl} alt={selectedWorker.name} />
                             <AvatarFallback>{selectedWorker.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                         )}

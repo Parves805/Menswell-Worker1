@@ -15,12 +15,26 @@ import {
 } from '@/components/ui/select';
 import { useToast } from "@/hooks/use-toast";
 import React, { useState } from 'react';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
 import type { Worker, SentNotification } from '@/lib/types';
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Mock Data
+const mockWorkers: Worker[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker${i+1}/40/40`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2023-01-10T10:00:00Z',
+    basicSalary: 12000,
+    contact: `0170000000${i+1}`,
+}));
+
+const mockSentNotifications: SentNotification[] = [
+    { id: 'sn1', title: 'বেতন আপডেট', message: 'সকলের জুন মাসের বেতন পরিশোধ করা হয়েছে।', createdAt: '2024-07-01T10:00:00Z', target: 'সকল কর্মী' },
+    { id: 'sn2', title: 'উৎসবের বোনাস', message: 'ঈদ-উল-আযহা উপলক্ষে সকল কর্মীকে ৫,০০০ টাকা বোনাস দেওয়া হবে।', createdAt: '2024-06-10T11:00:00Z', target: 'সকল কর্মী', imageUrl: 'https://picsum.photos/seed/bonus/400/200' },
+];
 
 export default function AdminNotificationsPage() {
     const { toast } = useToast();
@@ -30,24 +44,15 @@ export default function AdminNotificationsPage() {
     const [selectedWorker, setSelectedWorker] = useState('');
     const [imageUrl, setImageUrl] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const firestore = useFirestore();
-
-    const workersQuery = useMemoFirebase(
-      () => (firestore ? collection(firestore, 'workers') : null),
-      [firestore]
-    );
-    const { data: workers, isLoading } = useCollection<Worker>(workersQuery);
     
-    const sentNotificationsQuery = useMemoFirebase(
-      () => (firestore ? query(collection(firestore, 'sentNotifications'), orderBy('createdAt', 'desc'), limit(10)) : null),
-      [firestore]
-    );
-    const { data: sentNotifications, isLoading: isLoadingSent } = useCollection<SentNotification>(sentNotificationsQuery);
-
+    const [workers, setWorkers] = useState<Worker[]>(mockWorkers);
+    const [isLoading, setIsLoading] = useState(false);
+    const [sentNotifications, setSentNotifications] = useState<SentNotification[]>(mockSentNotifications);
+    const [isLoadingSent, setIsLoadingSent] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!title || !message || !firestore) {
+        if (!title || !message) {
             toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে একটি শিরোনাম এবং বার্তা লিখুন।' });
             return;
         }
@@ -59,53 +64,28 @@ export default function AdminNotificationsPage() {
 
         setIsSubmitting(true);
         
-        const now = new Date().toISOString();
-        const notificationData = {
+        const newSentNotification: SentNotification = {
+            id: `sn${Date.now()}`,
             title,
             message,
-            createdAt: now,
-            isRead: false,
+            createdAt: new Date().toISOString(),
+            target: target === 'all' ? 'সকল কর্মী' : workers?.find(w => w.id === selectedWorker)?.name || 'নির্দিষ্ট কর্মী',
             imageUrl: imageUrl || undefined,
         };
 
-        try {
-            // Also save to a central 'sentNotifications' collection
-            const sentNotificationsCol = collection(firestore, 'sentNotifications');
-            const sentNotificationData = { ...notificationData, target: target === 'all' ? 'সকল কর্মী' : workers?.find(w => w.id === selectedWorker)?.name || 'নির্দিষ্ট কর্মী' };
-            await addDocumentNonBlocking(sentNotificationsCol, sentNotificationData);
-            
-            if (target === 'all') {
-                if (!workers) {
-                    throw new Error("কর্মী তালিকা পাওয়া যায়নি।");
-                }
-                const promises = workers.map(worker => {
-                    const workerNotificationsCol = collection(firestore, 'workers', worker.id, 'notifications');
-                    return addDocumentNonBlocking(workerNotificationsCol, { ...notificationData, workerId: worker.id });
-                });
-                await Promise.all(promises);
-                toast({
-                    title: "বিজ্ঞপ্তি পাঠানো হয়েছে",
-                    description: "সকল কর্মীকে আপনার বিজ্ঞপ্তি সফলভাবে পাঠানো হয়েছে।",
-                });
-            } else {
-                const workerNotificationsCol = collection(firestore, 'workers', selectedWorker, 'notifications');
-                await addDocumentNonBlocking(workerNotificationsCol, { ...notificationData, workerId: selectedWorker });
-                toast({
-                    title: "বিজ্ঞপ্তি পাঠানো হয়েছে",
-                    description: "আপনার বিজ্ঞপ্তি সফলভাবে পাঠানো হয়েছে।",
-                });
-            }
+        setTimeout(() => {
+            setSentNotifications(prev => [newSentNotification, ...prev]);
+            toast({
+                title: "বিজ্ঞপ্তি পাঠানো হয়েছে",
+                description: "আপনার বিজ্ঞপ্তি সফলভাবে পাঠানো হয়েছে।",
+            });
             // Reset form on success
             setTitle('');
             setMessage('');
             setSelectedWorker('');
             setImageUrl('');
-        } catch (error) {
-            console.error("Notification sending error:", error);
-            toast({ variant: 'destructive', title: 'ত্রুটি', description: 'বিজ্ঞপ্তি পাঠানোর সময় সমস্যা হয়েছে।' });
-        } finally {
             setIsSubmitting(false);
-        }
+        }, 500);
     }
 
     return (

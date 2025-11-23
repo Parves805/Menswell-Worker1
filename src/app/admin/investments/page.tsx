@@ -18,8 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, useUser, useDoc } from '@/firebase';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
 import type { Investment, AppSettings } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TrendingUp, PlusCircle, Download } from 'lucide-react';
@@ -40,6 +38,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
+// Mock Data
+const mockInvestments: Investment[] = [
+    { id: 'i1', date: '2024-07-20T00:00:00Z', description: 'নতুন সেলাই মেশিন ক্রয়', amount: 120000, category: 'Investment' },
+    { id: 'i2', date: '2024-07-15T00:00:00Z', description: 'বোতাম ও সুতা ক্রয়', amount: 15000, category: 'Accessories' },
+    { id: 'i3', date: '2024-07-10T00:00:00Z', description: 'কারখানা ভাড়া (জুলাই)', amount: 45000, category: 'Utilities' },
+];
+const mockSettings: AppSettings = {
+    companyName: 'মেনসওয়েল',
+    companyAddress: '১২৩, প্রধান সড়ক, ঢাকা-১২১৬'
+};
+
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
         style: 'currency',
@@ -49,9 +58,8 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
-function AddInvestmentDialog({ isOpen, onOpenChange, onInvestmentAdded }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onInvestmentAdded: () => void }) {
+function AddInvestmentDialog({ isOpen, onOpenChange, onInvestmentAdded }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onInvestmentAdded: (investment: Investment) => void }) {
     const { toast } = useToast();
-    const firestore = useFirestore();
     const [date, setDate] = useState<Date | undefined>(new Date());
     const [description, setDescription] = useState('');
     const [amount, setAmount] = useState(0);
@@ -60,33 +68,30 @@ function AddInvestmentDialog({ isOpen, onOpenChange, onInvestmentAdded }: { isOp
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!date || !description || amount <= 0 || !firestore) {
+        if (!date || !description || amount <= 0) {
             toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে সকল ঘর পূরণ করুন।' });
             return;
         }
         setIsSubmitting(true);
 
-        const newInvestment = {
+        const newInvestment: Investment = {
+            id: `inv${Date.now()}`,
             date: date.toISOString(),
             description,
             amount,
             category,
         };
 
-        try {
-            await addDocumentNonBlocking(collection(firestore, 'investments'), newInvestment);
+        setTimeout(() => {
+            onInvestmentAdded(newInvestment);
             toast({ title: 'এন্ট্রি সফল হয়েছে', description: 'আপনার খরচ/বিনিয়োগ সফলভাবে যোগ করা হয়েছে।' });
             setDate(new Date());
             setDescription('');
             setAmount(0);
             setCategory('Investment');
-            onInvestmentAdded();
             onOpenChange(false);
-        } catch (error) {
-            toast({ variant: 'destructive', title: 'ত্রুটি', description: 'এন্ট্রি যোগ করতে সমস্যা হয়েছে।' });
-        } finally {
             setIsSubmitting(false);
-        }
+        }, 500);
     };
 
     return (
@@ -135,25 +140,17 @@ function AddInvestmentDialog({ isOpen, onOpenChange, onInvestmentAdded }: { isOp
 }
 
 export default function InvestmentsPage() {
-  const firestore = useFirestore();
-  const { user } = useUser();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [key, setKey] = useState(0);
   const printRef = useRef<HTMLDivElement>(null);
-
-  const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-  const { data: settings } = useDoc<AppSettings>(settingsDocRef);
+  const [investments, setInvestments] = useState<Investment[]>(mockInvestments);
+  const [isLoading, setIsLoading] = useState(false);
+  const settings = mockSettings;
   const companyName = settings?.companyName || '';
   const companyAddress = settings?.companyAddress || '১২৩, প্রধান সড়ক, ঢাকা-১২১৬';
 
-  const investmentsQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'investments'), orderBy('date', 'desc')) : null),
-    [firestore, key]
-  );
-  const { data: investments, isLoading } = useCollection<Investment>(investmentsQuery);
 
-  const handleInvestmentAdded = () => {
-    setKey(prev => prev + 1);
+  const handleInvestmentAdded = (newInvestment: Investment) => {
+    setInvestments(prev => [newInvestment, ...prev].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
   };
   
   const totalInvestments = useMemo(() => {

@@ -18,17 +18,33 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy, doc, increment } from 'firebase/firestore';
 import type { Worker, Expense } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Wallet, PlusCircle } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/DatePicker';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+// Mock Data
+const mockWorkers: Worker[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker${i+1}/40/40`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: '2023-01-10T10:00:00Z',
+    basicSalary: 12000,
+    contact: `0170000000${i+1}`,
+}));
+
+const mockExpenses: Expense[] = [
+    { id: '1', date: '2024-07-22T00:00:00Z', description: 'কর্মী ১-কে অগ্রিম', category: 'Advance Payment', amount: 5000, workerId: 'w1', workerName: 'কর্মী ১' },
+    { id: '2', date: '2024-07-21T00:00:00Z', description: 'বিদ্যুৎ বিল', category: 'Utilities', amount: 3500 },
+    { id: '3', date: '2024-06-20T00:00:00Z', description: 'কাপড় ক্রয়', category: 'Raw Materials', amount: 25000 },
+];
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -40,8 +56,6 @@ const formatCurrency = (amount: number) => {
 };
 
 export default function AdminExpensesPage() {
-  const [key, setKey] = useState(0); 
-  const firestore = useFirestore();
   const { toast } = useToast();
   
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -49,21 +63,10 @@ export default function AdminExpensesPage() {
   const [amount, setAmount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const workersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'workers') : null),
-    [firestore]
-  );
-  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
-  
-  const handleExpenseAdded = () => {
-    setKey(prev => prev + 1);
-  }
-
-  const expensesQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'expenses'), orderBy('date', 'desc')) : null),
-    [firestore, key]
-  );
-  const { data: expenses, isLoading } = useCollection<Expense>(expensesQuery);
+  const [expenses, setExpenses] = useState<Expense[]>(mockExpenses);
+  const [isLoading, setIsLoading] = useState(false);
+  const [workers, setWorkers] = useState<Worker[]>(mockWorkers);
+  const [isLoadingWorkers, setIsLoadingWorkers] = useState(false);
 
   const { monthlyTotal, grandTotal } = useMemo(() => {
     if (!expenses) return { monthlyTotal: 0, grandTotal: 0 };
@@ -85,7 +88,7 @@ export default function AdminExpensesPage() {
 
   const handleGiveExpense = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!date || !selectedWorkerId || amount <= 0 || !firestore) {
+    if (!date || !selectedWorkerId || amount <= 0) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -102,48 +105,29 @@ export default function AdminExpensesPage() {
         return;
     }
 
-    try {
-      // 1. Add to worker's advancePayments subcollection
-      const workerAdvanceColRef = collection(firestore, 'workers', selectedWorkerId, 'advancePayments');
-      await addDocumentNonBlocking(workerAdvanceColRef, {
+    const newExpense: Expense = {
+        id: `exp${Date.now()}`,
         date: date.toISOString(),
-        workerId: selectedWorkerId,
         amount: amount,
-        deducted: false, 
-      });
-      
-      // 2. Add to the main expenses collection
-      const expensesColRef = collection(firestore, 'expenses');
-       await addDocumentNonBlocking(expensesColRef, {
-            date: date.toISOString(),
-            amount: amount,
-            description: `Advance to ${worker.name}`,
-            category: 'Advance Payment',
-            workerId: worker.id,
-            workerName: worker.name,
+        description: `Advance to ${worker.name}`,
+        category: 'Advance Payment',
+        workerId: worker.id,
+        workerName: worker.name,
+    };
+
+    setTimeout(() => {
+        setExpenses(prev => [newExpense, ...prev]);
+        toast({
+            title: 'টাকা প্রদান সফল হয়েছে',
+            description: `${worker.name}-কে ${formatCurrency(amount)} প্রদান করা হয়েছে।`,
         });
-
-      toast({
-        title: 'টাকা প্রদান সফল হয়েছে',
-        description: `${worker.name}-কে ${formatCurrency(amount)} প্রদান করা হয়েছে।`,
-      });
-      
-      // Reset form
-      setSelectedWorkerId('');
-      setAmount(0);
-      setDate(new Date());
-      handleExpenseAdded();
-
-    } catch (error) {
-      console.error("Error giving expense to worker:", error);
-      toast({
-        variant: 'destructive',
-        title: 'ত্রুটি',
-        description: 'কর্মীকে টাকা দেওয়ার সময় একটি সমস্যা হয়েছে।',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+        
+        // Reset form
+        setSelectedWorkerId('');
+        setAmount(0);
+        setDate(new Date());
+        setIsSubmitting(false);
+    }, 500);
   };
 
 
@@ -156,7 +140,7 @@ export default function AdminExpensesPage() {
               কর্মীকে খরচ দিন
             </CardTitle>
             <CardDescription>
-              এখান থেকে আপনি কর্মীদের مباشرة খরচের টাকা প্রদান করতে পারবেন।
+              এখান থেকে আপনি কর্মীদের সরাসরি খরচের টাকা প্রদান করতে পারবেন।
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -262,5 +246,3 @@ export default function AdminExpensesPage() {
     </div>
   );
 }
-
-    

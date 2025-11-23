@@ -15,17 +15,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { GarmentFlowIcon } from '@/components/icons';
-import { useAuth, useUser, FirebaseClientProvider } from '@/firebase';
 import { FormEvent, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const ADMIN_EMAIL = 'mafuz@gmail.com';
 
-function LoginPageContent() {
-  const auth = useAuth();
-  const { user, isUserLoading } = useUser();
+export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -33,25 +29,15 @@ function LoginPageContent() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    // This effect handles redirecting users who are already logged in.
-    if (isUserLoading) {
-      return;
-    }
-
-    if (user) {
-      if (user.email === ADMIN_EMAIL) {
-        router.replace('/admin/dashboard');
-      } else {
-        router.replace('/dashboard');
-      }
-    }
-  }, [user, isUserLoading, router]);
+    setIsClient(true);
+  }, []);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (!auth || !email || !password) {
+    if (!email || !password) {
       toast({
         variant: 'destructive',
         title: 'ফর্ম অসম্পূর্ণ',
@@ -61,31 +47,30 @@ function LoginPageContent() {
     }
     setIsSubmitting(true);
 
-    try {
-        await signInWithEmailAndPassword(auth, email, password);
-        toast({
-            title: 'লগইন সফল হয়েছে',
-            description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
-        });
-        // The useEffect hook will handle the redirection upon successful login.
-    } catch (error: any) {
-        let description = "একটি অজানা ত্রুটি ঘটেছে।";
-        if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
-            description = "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+    // Mock Login Logic
+    setTimeout(() => {
+        if ((email === 'worker@example.com' && password === 'password') || (email === ADMIN_EMAIL && password === 'password')) {
+            toast({
+                title: 'লগইন সফল হয়েছে',
+                description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
+            });
+            if (email === ADMIN_EMAIL) {
+                router.replace('/admin/dashboard');
+            } else {
+                router.replace('/dashboard');
+            }
+        } else {
+             toast({
+                variant: "destructive",
+                title: "লগইন ব্যর্থ হয়েছে",
+                description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
+            });
         }
-        toast({
-            variant: "destructive",
-            title: "লগইন ব্যর্থ হয়েছে",
-            description: description,
-        });
-    } finally {
         setIsSubmitting(false);
-    }
+    }, 1000);
   };
 
-  // While loading auth state or if a user is already logged in (and redirection is in progress), show a loading screen.
-  // This prevents the login form from flashing for logged-in users.
-  if (isUserLoading || user) {
+  if (!isClient) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>লোড হচ্ছে...</p>
@@ -93,7 +78,6 @@ function LoginPageContent() {
     );
   }
 
-  // If no user is logged in and auth state is resolved, show the login form.
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
       <div className="absolute inset-0 -z-10 h-full w-full bg-background bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]"></div>
@@ -159,12 +143,4 @@ function LoginPageContent() {
       </Card>
     </div>
   );
-}
-
-export default function LoginPage() {
-    return (
-        <FirebaseClientProvider>
-            <LoginPageContent />
-        </FirebaseClientProvider>
-    )
 }

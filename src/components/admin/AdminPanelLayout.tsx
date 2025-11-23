@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -36,7 +37,6 @@ import {
     Wallet,
     BookImage
 } from 'lucide-react';
-import { Skeleton } from '../ui/skeleton';
 
 const mainNavItems: NavItem[] = [
   { title: 'ড্যাশবোর্ড', href: '/admin/dashboard', icon: <Home /> },

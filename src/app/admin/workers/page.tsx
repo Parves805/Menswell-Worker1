@@ -5,17 +5,32 @@ import React from 'react';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { UserPlus, Wallet, Phone, Calendar, Briefcase, Tag } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, getDocs } from 'firebase/firestore';
 import type { Worker, AdvancePayment } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+
+// Mock Data
+const mockWorkers: Worker[] = Array.from({ length: 8 }, (_, i) => ({
+    id: `w${i+1}`,
+    name: `কর্মী ${i+1}`,
+    photoUrl: `https://picsum.photos/seed/worker${i+1}/100/100`,
+    designation: 'সুইং অপারেটর',
+    department: 'সুইং',
+    joinDate: new Date(2023, i, 15).toISOString(),
+    basicSalary: 12000 + (i * 500),
+    contact: `0170000000${i+1}`,
+}));
+
+const mockAdvances: { [workerId: string]: AdvancePayment[] } = {
+    'w1': [{ id: 'adv1', workerId: 'w1', date: '2024-07-01', amount: 2000 }],
+    'w2': [{ id: 'adv2', workerId: 'w2', date: '2024-07-05', amount: 1500 }],
+};
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -43,7 +58,7 @@ function WorkerCard({ worker, totalAdvance, isLoadingAdvances }: { worker: Worke
             
             <div className="p-6 flex flex-col items-center text-center flex-1">
                 <Avatar className="h-24 w-24 mb-4 border-4 border-background ring-2 ring-primary">
-                    <AvatarImage src={worker.photo} alt={worker.name} />
+                    <AvatarImage src={worker.photoUrl} alt={worker.name} />
                     <AvatarFallback>{worker.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <h3 className="text-xl font-bold">{worker.name}</h3>
@@ -73,35 +88,33 @@ function WorkerCard({ worker, totalAdvance, isLoadingAdvances }: { worker: Worke
 }
 
 export default function WorkersPage() {
-  const firestore = useFirestore();
   const [advances, setAdvances] = React.useState<Map<string, number>>(new Map());
   const [isLoadingAdvances, setIsLoadingAdvances] = React.useState(true);
 
-  const workersQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'workers'), orderBy('joinDate', 'desc')) : null),
-    [firestore]
-  );
-  const { data: workers, isLoading: isLoadingWorkers } = useCollection<Worker>(workersQuery);
+  const workers = mockWorkers;
+  const isLoadingWorkers = false;
 
   const fetchAdvances = React.useCallback(async () => {
-    if (!firestore || !workers) return;
+    if (!workers) return;
     
     setIsLoadingAdvances(true);
     const advancesMap = new Map<string, number>();
 
-    for (const worker of workers) {
-        const advancesQuery = query(collection(firestore, 'workers', worker.id, 'advancePayments'));
-        const querySnapshot = await getDocs(advancesQuery);
-        let totalAdvance = 0;
-        querySnapshot.forEach(doc => {
-            const data = doc.data() as AdvancePayment;
-            totalAdvance += data.amount;
-        });
-        advancesMap.set(worker.id, totalAdvance);
-    }
-    setAdvances(advancesMap);
-    setIsLoadingAdvances(false);
-  }, [firestore, workers]);
+    // Simulate fetching
+    setTimeout(() => {
+        for (const worker of workers) {
+            const workerAdvances = mockAdvances[worker.id] || [];
+            let totalAdvance = 0;
+            workerAdvances.forEach(adv => {
+                totalAdvance += adv.amount;
+            });
+            advancesMap.set(worker.id, totalAdvance);
+        }
+        setAdvances(advancesMap);
+        setIsLoadingAdvances(false);
+    }, 500);
+
+  }, [workers]);
 
   React.useEffect(() => {
     if (workers) {

@@ -8,14 +8,11 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
 import type { Customer } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Briefcase, UserPlus, Phone, MapPin, Receipt, TrendingUp, TrendingDown } from 'lucide-react';
+import { Briefcase, UserPlus, Phone, Receipt, TrendingUp, TrendingDown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Dialog,
@@ -24,12 +21,22 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+
+// Mock Data
+const mockCustomers: Customer[] = Array.from({ length: 4 }, (_, i) => ({
+    id: `c${i+1}`,
+    name: `কাস্টমার ${i+1}`,
+    contact: `0180000000${i+1}`,
+    address: `Address ${i+1}`,
+    totalBilled: (i+1) * 50000,
+    totalPaid: (i+1) * 45000,
+}));
+
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('bn-BD', {
@@ -40,9 +47,8 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
-function AddCustomerDialog({ isOpen, onOpenChange, onCustomerAdded }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onCustomerAdded: () => void }) {
+function AddCustomerDialog({ isOpen, onOpenChange, onCustomerAdded }: { isOpen: boolean, onOpenChange: (open: boolean) => void, onCustomerAdded: (customer: Customer) => void }) {
     const { toast } = useToast();
-    const firestore = useFirestore();
     const [name, setName] = useState('');
     const [contact, setContact] = useState('');
     const [address, setAddress] = useState('');
@@ -50,13 +56,14 @@ function AddCustomerDialog({ isOpen, onOpenChange, onCustomerAdded }: { isOpen: 
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name || !contact || !address || !firestore) {
+        if (!name || !contact || !address) {
             toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে সকল ঘর পূরণ করুন।' });
             return;
         }
         setIsSubmitting(true);
 
-        const newCustomer = {
+        const newCustomer: Customer = {
+            id: `c${Date.now()}`,
             name,
             contact,
             address,
@@ -64,19 +71,15 @@ function AddCustomerDialog({ isOpen, onOpenChange, onCustomerAdded }: { isOpen: 
             totalPaid: 0,
         };
 
-        try {
-            await addDocumentNonBlocking(collection(firestore, 'customers'), newCustomer);
+        setTimeout(() => {
+            onCustomerAdded(newCustomer);
             toast({ title: 'কাস্টমার যোগ হয়েছে', description: `${name} সফলভাবে যোগ করা হয়েছে।` });
             setName('');
             setContact('');
             setAddress('');
-            onCustomerAdded();
             onOpenChange(false);
-        } catch (error) {
-            toast({ variant: 'destructive', title: 'ত্রুটি', description: 'কাস্টমার যোগ করতে সমস্যা হয়েছে।' });
-        } finally {
             setIsSubmitting(false);
-        }
+        }, 500);
     };
 
     return (
@@ -153,18 +156,12 @@ function CustomerCard({ customer }: { customer: Customer }) {
 }
 
 export default function CustomersPage() {
-  const firestore = useFirestore();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [key, setKey] = useState(0);
-
-  const customersQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'customers'), orderBy('name', 'asc')) : null),
-    [firestore, key]
-  );
-  const { data: customers, isLoading } = useCollection<Customer>(customersQuery);
+  const [customers, setCustomers] = useState<Customer[]>(mockCustomers);
+  const [isLoading, setIsLoading] = useState(false);
   
-  const handleCustomerAdded = () => {
-    setKey(prev => prev + 1);
+  const handleCustomerAdded = (newCustomer: Customer) => {
+    setCustomers(prev => [newCustomer, ...prev]);
   };
 
   return (

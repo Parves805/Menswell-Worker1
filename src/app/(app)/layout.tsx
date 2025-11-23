@@ -34,9 +34,8 @@ import { Button } from '@/components/ui/button';
 import { usePathname, useRouter } from 'next/navigation';
 import { BottomNav } from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
-import type { NavItem, AppSettings } from '@/lib/types';
+import type { NavItem } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { FirebaseClientProvider, useAuth, useUser } from '@/firebase';
 
 const mainNavItems: NavItem[] = [
   { title: 'হোম', href: '/dashboard', icon: <Home /> },
@@ -54,33 +53,23 @@ const bottomNavItems: NavItem[] = [
     { title: 'অ্যাকাউন্ট', href: '/profile', icon: <User /> },
 ];
 
-function AppLayoutContent({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
-  
-  const { user, isUserLoading } = useUser();
-  const auth = useAuth();
-  
-  const handleLogout = () => {
-    if (auth) {
-      auth.signOut();
-    }
+
+  // Mock user data
+  const user = {
+    displayName: 'কর্মচারী',
+    email: 'worker@example.com',
+    photoURL: 'https://picsum.photos/seed/99/32/32',
+    uid: 'mock-user-id',
   };
+  const isUserLoading = false;
 
-  React.useEffect(() => {
-    if (!isUserLoading && !user) {
-        router.replace('/login');
-    }
-  }, [user, isUserLoading, router]);
-
-  if (isUserLoading || !user) {
-    return (
-        <div className="flex min-h-screen w-full items-center justify-center">
-            <p>লোড হচ্ছে...</p>
-        </div>
-    );
-  }
+  const handleLogout = () => {
+    // Mock logout logic, maybe redirect to a login page
+    window.location.href = '/login';
+  };
 
   // Using fallback defaults as settings are fetched in specific pages now.
   const companyName = 'মেনসওয়েল';
@@ -196,13 +185,4 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         <BottomNav navItems={bottomNavItems} />
     </div>
   );
-}
-
-
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <FirebaseClientProvider>
-      <AppLayoutContent>{children}</AppLayoutContent>
-    </FirebaseClientProvider>
-  )
 }

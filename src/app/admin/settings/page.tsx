@@ -9,19 +9,26 @@ import { Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import React, { useEffect, useState } from 'react';
 import { GithubPicker } from 'react-color';
-import { useDoc, useFirestore, useMemoFirebase, setDocumentNonBlocking } from "@/firebase";
-import { doc } from 'firebase/firestore';
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AppSettings } from "@/lib/types";
 import { HSLToHex, hexToHSL } from '@/lib/utils';
 import { Separator } from "@/components/ui/separator";
 
+// Mock Data
+const mockSettings: AppSettings = {
+    companyName: 'মেনসওয়েল',
+    companyAddress: '১২৩, প্রধান সড়ক, ঢাকা-১২১৬',
+    companyPhone: '+8801234567890',
+    companyEmail: 'contact@menswell.com',
+    logoUrl: 'https://example.com/logo.png',
+    adminLogoUrl: 'https://example.com/admin-logo.png',
+    themeColor: { h: 142.1, s: 76.2, l: 36.3 },
+};
+
 export default function SettingsPage() {
     const { toast } = useToast();
-    const firestore = useFirestore();
-
-    const settingsDocRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'global') : null, [firestore]);
-    const { data: settings, isLoading } = useDoc<AppSettings>(settingsDocRef);
+    const [settings, setSettings] = useState<AppSettings | null>(mockSettings);
+    const [isLoading, setIsLoading] = useState(false);
 
     const [companyName, setCompanyName] = useState('');
     const [companyAddress, setCompanyAddress] = useState('');
@@ -47,11 +54,6 @@ export default function SettingsPage() {
     }, [settings]);
 
     const handleSaveSettings = () => {
-        if (!firestore) {
-            toast({ variant: "destructive", title: "ত্রুটি", description: "ডাটাবেস সংযোগ পাওয়া যায়নি।" });
-            return;
-        }
-
         const newSettings: AppSettings = {
             companyName,
             companyAddress,
@@ -62,16 +64,18 @@ export default function SettingsPage() {
             themeColor: hexToHSL(themeColor),
         };
 
-        setDocumentNonBlocking(doc(firestore, 'settings', 'global'), newSettings, { merge: true });
-
         // Apply theme color immediately for visual feedback
         const primaryHSL = `${newSettings.themeColor.h} ${newSettings.themeColor.s}% ${newSettings.themeColor.l}%`;
         document.documentElement.style.setProperty('--primary', primaryHSL);
-        
-        toast({
-            title: "সেটিংস সংরক্ষিত হয়েছে",
-            description: "আপনার পরিবর্তনগুলো সফলভাবে সংরক্ষণ করা হয়েছে।",
-        });
+
+        // Simulate saving
+        setTimeout(() => {
+            setSettings(newSettings);
+            toast({
+                title: "সেটিংস সংরক্ষিত হয়েছে",
+                description: "আপনার পরিবর্তনগুলো সফলভাবে সংরক্ষণ করা হয়েছে।",
+            });
+        }, 500);
     }
 
     if (isLoading) {

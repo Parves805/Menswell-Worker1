@@ -15,17 +15,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { GarmentFlowIcon } from '@/components/icons';
-import { useAuth, useUser, useFirestore, setDocumentNonBlocking, FirebaseClientProvider } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
 import { FormEvent, useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 
-function SignUpPageContent() {
-  const auth = useAuth();
-  const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
+export default function SignUpPage() {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -35,17 +29,15 @@ function SignUpPageContent() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    if (!isUserLoading && user) {
-      router.push('/dashboard');
-    }
-  }, [user, isUserLoading, router]);
-
+    setIsClient(true);
+  }, []);
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault();
-    if (!auth || !firestore || !name || !email || !password || !phone) {
+    if (!name || !email || !password || !phone) {
         toast({
             variant: "destructive",
             title: "ফর্ম পূরণ করুন",
@@ -55,59 +47,19 @@ function SignUpPageContent() {
     }
     setIsSubmitting(true);
 
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const newUser = userCredential.user;
-
-      // Update Firebase Auth profile
-      await updateProfile(newUser, {
-        displayName: name,
-      });
-
-      // Save additional worker info to Firestore
-      const workerDocRef = doc(firestore, 'workers', newUser.uid);
-      const workerData = {
-        id: newUser.uid,
-        name: name,
-        contact: phone,
-        email: email,
-        joinDate: new Date().toISOString(),
-        designation: '',
-        department: '',
-        basicSalary: 0,
-        photo: ''
-      };
-      
-      // Use non-blocking write with improved error handling
-      setDocumentNonBlocking(workerDocRef, workerData, { merge: false });
-
-      toast({
-        title: "নিবন্ধন সফল হয়েছে",
-        description: "আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।",
-      });
-      // The onAuthStateChanged listener in the provider will handle the redirect.
-      
-    } catch (error: any) {
-      console.error('Sign Up Error:', error);
-       let description = "একটি অজানা ত্রুটি ঘটেছে।";
-        if (error.code === 'auth/email-already-in-use') {
-            description = "এই ইমেইল ঠিকানাটি ইতিমধ্যে ব্যবহৃত হয়েছে।";
-        } else if (error.code === 'auth/weak-password') {
-            description = "পাসওয়ার্ডটি খুব দুর্বল। অনুগ্রহ করে আরও শক্তিশালী পাসওয়ার্ড ব্যবহার করুন।";
-        } else if (error.code === 'auth/invalid-email') {
-            description = "ইমেইল ঠিকানাটি সঠিক নয়।";
-        }
-      toast({
-        variant: "destructive",
-        title: "নিবন্ধন ব্যর্থ হয়েছে",
-        description: description,
-      });
-    } finally {
+    // Mock sign up logic
+    setTimeout(() => {
+        console.log("Signing up with:", { name, email, phone });
+        toast({
+            title: "নিবন্ধন সফল হয়েছে",
+            description: "আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।",
+        });
+        router.push('/dashboard');
         setIsSubmitting(false);
-    }
+    }, 1000);
   };
 
-  if (isUserLoading || user) {
+  if (!isClient) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center">
         <p>লোড হচ্ছে...</p>
@@ -195,7 +147,7 @@ function SignUpPageContent() {
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               ইতিমধ্যে একটি অ্যাকাউন্ট আছে?{' '}
-              <Link href="/" className="underline">
+              <Link href="/login" className="underline">
                 লগইন করুন
               </Link>
             </p>
@@ -204,13 +156,4 @@ function SignUpPageContent() {
       </Card>
     </div>
   );
-}
-
-
-export default function SignUpPage() {
-    return (
-        <FirebaseClientProvider>
-            <SignUpPageContent />
-        </FirebaseClientProvider>
-    )
 }

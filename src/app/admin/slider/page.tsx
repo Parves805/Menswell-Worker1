@@ -22,8 +22,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
 import type { SliderImage } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -36,46 +34,47 @@ import {
 } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 
+// Mock Data
+const mockSliderImages: SliderImage[] = [
+    { id: '1', title: 'নতুন গ্রীষ্মকালীন সংগ্রহ', description: 'আরামদায়ক এবং স্টাইলিশ পোশাক', imageUrl: 'https://picsum.photos/seed/summer-collection/1200/500', link: '#', createdAt: new Date().toISOString() },
+    { id: '2', title: 'বিশেষ ছাড়!', description: 'নির্বাচিত পোশাকে ৩০% পর্যন্ত ছাড়', imageUrl: 'https://picsum.photos/seed/special-offer/1200/500', link: '#', createdAt: new Date().toISOString() },
+];
+
+
 function AddSliderDialog({
   isOpen,
   onOpenChange,
+  onSliderAdded,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  onSliderAdded: (slider: SliderImage) => void;
 }) {
   const [imageUrl, setImageUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
-  const firestore = useFirestore();
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!imageUrl || !firestore) {
+    if (!imageUrl) {
       toast({ variant: 'destructive', title: 'ফর্ম অসম্পূর্ণ', description: 'অনুগ্রহ করে ছবির URL দিন।' });
       return;
     }
     setIsSubmitting(true);
     
-    const newSlider = {
+    const newSlider: SliderImage = {
+      id: `slider${Date.now()}`,
       imageUrl,
-      createdAt: serverTimestamp(),
+      createdAt: new Date().toISOString(),
     };
 
-    addDocumentNonBlocking(collection(firestore, 'sliderImages'), newSlider)
-      .then(docRef => {
-        if (docRef) {
-            toast({ title: 'স্লাইড যোগ হয়েছে', description: `স্লাইড সফলভাবে যোগ করা হয়েছে।` });
-            onOpenChange(false);
-            setImageUrl('');
-        }
-      })
-      .catch((error) => {
-        console.error("Error adding slider: ", error);
-        toast({ variant: 'destructive', title: 'ত্রুটি', description: 'স্লাইড যোগ করতে সমস্যা হয়েছে।' });
-      })
-      .finally(() => {
+    setTimeout(() => {
+        onSliderAdded(newSlider);
+        toast({ title: 'স্লাইড যোগ হয়েছে', description: `স্লাইড সফলভাবে যোগ করা হয়েছে।` });
+        onOpenChange(false);
+        setImageUrl('');
         setIsSubmitting(false);
-      });
+    }, 500);
   };
 
   return (
@@ -105,21 +104,16 @@ function AddSliderDialog({
 
 export default function SliderPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const firestore = useFirestore();
   const { toast } = useToast();
-  
-  const sliderImagesQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'sliderImages') : null),
-    [firestore]
-  );
-  const { data: sliderImages, isLoading } = useCollection<SliderImage>(sliderImagesQuery);
+  const [sliderImages, setSliderImages] = useState<SliderImage[]>(mockSliderImages);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSliderAdded = (newSlider: SliderImage) => {
+    setSliderImages(prev => [newSlider, ...prev]);
+  };
 
   const handleDeleteSlider = (sliderId: string) => {
-    if (!firestore) return;
-    
-    const docRef = doc(firestore, 'sliderImages', sliderId);
-    deleteDocumentNonBlocking(docRef);
-
+    setSliderImages(prev => prev.filter(s => s.id !== sliderId));
     toast({
         title: 'স্লাইড মুছে ফেলা হয়েছে',
         description: 'স্লাইডটি সফলভাবে মুছে ফেলা হয়েছে।',
@@ -132,6 +126,7 @@ export default function SliderPage() {
       <AddSliderDialog
         isOpen={isDialogOpen}
         onOpenChange={setIsDialogOpen}
+        onSliderAdded={handleSliderAdded}
       />
       <Card>
         <CardHeader className="flex-row justify-between items-center">
