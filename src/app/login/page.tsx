@@ -18,12 +18,15 @@ import { GarmentFlowIcon } from '@/components/icons';
 import { FormEvent, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const ADMIN_EMAIL = 'mafuz@gmail.com';
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,27 +50,31 @@ export default function LoginPage() {
     }
     setIsSubmitting(true);
 
-    // Mock Login Logic
-    setTimeout(() => {
-        if ((email === 'worker@example.com' && password === 'password') || (email === ADMIN_EMAIL && password === 'password')) {
-            toast({
-                title: 'লগইন সফল হয়েছে',
-                description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
-            });
-            if (email === ADMIN_EMAIL) {
-                router.replace('/admin/dashboard');
-            } else {
-                router.replace('/dashboard');
-            }
-        } else {
-             toast({
-                variant: "destructive",
-                title: "লগইন ব্যর্থ হয়েছে",
-                description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
-            });
+    try {
+        if (!auth) {
+            throw new Error('Firebase authentication is not available.');
         }
+        await signInWithEmailAndPassword(auth, email, password);
+        toast({
+            title: 'লগইন সফল হয়েছে',
+            description: 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।',
+        });
+
+        if (email === ADMIN_EMAIL) {
+            router.replace('/admin/dashboard');
+        } else {
+            router.replace('/dashboard');
+        }
+    } catch (error: any) {
+        console.error("Login error:", error);
+        toast({
+            variant: "destructive",
+            title: "লগইন ব্যর্থ হয়েছে",
+            description: "আপনার দেওয়া ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
+        });
+    } finally {
         setIsSubmitting(false);
-    }, 1000);
+    }
   };
 
   if (!isClient) {

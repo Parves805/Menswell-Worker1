@@ -18,10 +18,16 @@ import { GarmentFlowIcon } from '@/components/icons';
 import { FormEvent, useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 export default function SignUpPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
+  const firestore = useFirestore();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,16 +53,55 @@ export default function SignUpPage() {
     }
     setIsSubmitting(true);
 
-    // Mock sign up logic
-    setTimeout(() => {
-        console.log("Signing up with:", { name, email, phone });
+    try {
+        if (!auth || !firestore) {
+            throw new Error('Firebase authentication or firestore is not available.');
+        }
+
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Update user profile
+        await updateProfile(user, {
+            displayName: name,
+        });
+
+        // Create a worker document in Firestore
+        const workerRef = doc(firestore, 'workers', user.uid);
+        await setDoc(workerRef, {
+            id: user.uid,
+            name: name,
+            contact: phone,
+            email: email,
+            designation: 'কর্মী', // Default designation
+            department: 'অনির্ধারিত', // Default department
+            joinDate: new Date().toISOString(),
+            basicSalary: 0, // Default salary
+            photoUrl: '', // Default photo
+        });
+
         toast({
             title: "নিবন্ধন সফল হয়েছে",
             description: "আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।",
         });
         router.push('/dashboard');
+
+    } catch (error: any) {
+        console.error("Sign up error:", error);
+        let description = "একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।";
+        if (error.code === 'auth/email-already-in-use') {
+            description = "এই ইমেইল ঠিকানাটি ইতিমধ্যে ব্যবহৃত হয়েছে।";
+        } else if (error.code === 'auth/weak-password') {
+            description = "পাসওয়ার্ডটি অন্তত ৬ অক্ষরের হতে হবে।";
+        }
+        toast({
+            variant: "destructive",
+            title: "নিবন্ধন ব্যর্থ হয়েছে",
+            description: description,
+        });
+    } finally {
         setIsSubmitting(false);
-    }, 1000);
+    }
   };
 
   if (!isClient) {

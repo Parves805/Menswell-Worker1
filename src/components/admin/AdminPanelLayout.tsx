@@ -4,7 +4,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Sheet,
   SheetContent,
@@ -37,6 +37,7 @@ import {
     Wallet,
     BookImage
 } from 'lucide-react';
+import { useAuth } from '@/firebase';
 
 const mainNavItems: NavItem[] = [
   { title: 'ড্যাশবোর্ড', href: '/admin/dashboard', icon: <Home /> },
@@ -80,9 +81,18 @@ function MainNav({ items, onLinkClick }: { items: NavItem[], onLinkClick?: () =>
 
 export default function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+  const auth = useAuth();
+  const router = useRouter();
 
   const companyName = 'মেনসওয়েল';
   const companyLogo = '';
+  
+  const handleLogout = async () => {
+    if (auth) {
+      await auth.signOut();
+      router.replace('/login');
+    }
+  };
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -152,9 +162,9 @@ export default function AdminPanelLayout({ children }: { children: React.ReactNo
                 <Link href="/admin/settings">সেটিংস</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => window.location.href = '/'} className="text-destructive">
+              <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive focus:bg-destructive/10">
                 <LogOut className="mr-2 h-4 w-4" />
-                ইউজার প্যানেলে যান
+                লগআউট করুন
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
