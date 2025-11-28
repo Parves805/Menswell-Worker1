@@ -1,14 +1,92 @@
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // WARNING: These rules are completely open. 
-    // Any user can read, write, or delete any data.
-    // This is useful for initial development but MUST be secured
-    // before deploying to a production environment.
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-    match /{path=**} {
-      allow read, write: if true;
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return request.auth.token.email == 'mafuz@gmail.com';
+    }
+
+    function isLoggingIn() {
+      return request.auth == null && request.method == 'get';
+    }
+
+    // Worker profile data
+    match /workers/{workerId} {
+      allow read: if isSignedIn() || isLoggingIn();
+      allow create: if isOwner(workerId);
+      allow write: if isOwner(workerId) || isAdmin();
+    }
+
+    // Worker-specific subcollections
+    match /workers/{workerId}/{collection}/{docId} {
+        allow read, write, create, delete: if isOwner(workerId) || isAdmin();
+    }
+
+    // Requests collections (readable by owner and admin, listable by admin)
+    match /productionEntryRequests/{requestId} {
+      allow get: if isSignedIn();
+      allow list, write, update: if isAdmin();
+      allow create: if isSignedIn();
+    }
+
+    match /advancePaymentRequests/{requestId} {
+      allow get: if isSignedIn();
+      allow list, write, update: if isAdmin();
+      allow create: if isSignedIn();
+    }
+
+    // Admin-only collections
+    match /expenses/{expenseId} {
+      allow read, write: if isAdmin();
+    }
+    match /investments/{investmentId} {
+      allow read, write: if isAdmin();
+    }
+    match /sentNotifications/{notificationId} {
+        allow read, write: if isAdmin();
+    }
+    match /activityLogs/{activityLogId} {
+        allow read, write: if isAdmin();
+    }
+
+    // Customer relationship management (CRM) collections - Admin only
+    match /customers/{customerId} {
+        allow read, write: if isAdmin();
+    }
+    match /customers/{customerId}/{collection}/{docId} {
+        allow read, write: if isAdmin();
+    }
+
+    // Publicly readable, admin-writable collections
+    match /categories/{categoryId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
+    }
+     match /sliderImages/{sliderImageId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
+    }
+    
+    // Settings collection
+    match /settings/global {
+        allow read: if true;
+        allow write: if isAdmin();
+    }
+    
+    // Chat collection
+    match /chats/{workerId}/messages/{messageId} {
+      allow read, write: if isOwner(workerId) || isAdmin();
     }
   }
 }
